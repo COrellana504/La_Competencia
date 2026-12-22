@@ -41,21 +41,27 @@ public final class ScreenFactory {
                 new Kpi("Requieren revisión",String.valueOf(service.listar().stream().filter(e->e.estado().equals("Averiado")).count()),"Averiado"));
         page.getChildren().add(kpis);
         TextField buscar=new TextField();buscar.setPromptText("Buscar por código, equipo o ubicación");buscar.getStyleClass().add("search");
-        ComboBox<String> tipo=new ComboBox<>(FXCollections.observableArrayList("Todos","PC","Portátil","Monitor","Impresora","Tablet","Armario de Carga","Pantalla Táctil"));
-        ComboBox<String> estado=new ComboBox<>(FXCollections.observableArrayList("Todos","Disponible","Prestado","Averiado","De Baja"));
-        tipo.setValue("Todos");estado.setValue("Todos");
-        HBox filters=new HBox(12,buscar, new Label("Tipo"),tipo,new Label("Estado"),estado);filters.getStyleClass().add("filters");page.getChildren().add(filters);
+        String[] tipoSeleccionado={"Todos"};String[] estadoSeleccionado={"Todos"};
+        VBox filters=new VBox(8);filters.getStyleClass().add("filter-panel");
+        HBox tipoRow=new HBox(8);tipoRow.getStyleClass().add("filter-row");
+        Label tipoLabel=new Label("Tipo");tipoLabel.getStyleClass().add("filter-row-label");tipoRow.getChildren().add(tipoLabel);
+        HBox estadoRow=new HBox(8);estadoRow.getStyleClass().add("filter-row");
+        Label estadoLabel=new Label("Estado");estadoLabel.getStyleClass().add("filter-row-label");estadoRow.getChildren().add(estadoLabel);
+        filters.getChildren().addAll(buscar,tipoRow,estadoRow);
+        page.getChildren().add(filters);
         TableView<Equipo> table=new TableView<>();table.getStyleClass().add("data-table");table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         TableColumn<Equipo,String> codigo=column("Código",e->e.codigo());TableColumn<Equipo,String> equipo=column("Equipo",e->e.marca()+" "+e.modelo());
         TableColumn<Equipo,String> tp=column("Tipo",Equipo::tipo);TableColumn<Equipo,String> ub=column("Ubicación",Equipo::ubicacion);
-        TableColumn<Equipo,String> est=column("Estado",Equipo::estado);TableColumn<Equipo,String> ficha=column("Ficha",e->"Ver ficha");
+        TableColumn<Equipo,String> est=statusColumn("Estado",Equipo::estado);TableColumn<Equipo,String> ficha=column("Ficha",e->"Ver ficha");
         table.getColumns().setAll(codigo,equipo,tp,ub,est,ficha);
         var base=service.listar();
         ObservableList<Equipo> data=FXCollections.observableArrayList(base);table.setItems(data);
-        Runnable filter=()->{String q=buscar.getText().toLowerCase(Locale.ROOT);data.setAll(base.stream().filter(e->(tipo.getValue().equals("Todos")||e.tipo().equals(tipo.getValue()))
-                &&(estado.getValue().equals("Todos")||e.estado().equals(estado.getValue()))
+        Runnable filter=()->{String q=buscar.getText().toLowerCase(Locale.ROOT);data.setAll(base.stream().filter(e->(tipoSeleccionado[0].equals("Todos")||e.tipo().equals(tipoSeleccionado[0]))
+                &&(estadoSeleccionado[0].equals("Todos")||e.estado().equals(estadoSeleccionado[0]))
                 &&(q.isBlank()||e.codigo().toLowerCase().contains(q)||e.marca().toLowerCase().contains(q)||e.modelo().toLowerCase().contains(q)||e.ubicacion().toLowerCase().contains(q))).toList());};
-        buscar.textProperty().addListener((o,a,b)->filter.run());tipo.setOnAction(e->filter.run());estado.setOnAction(e->filter.run());
+        addFilterButtons(tipoRow,tipoSeleccionado,new String[]{"Todos","PC","Portátil","Monitor","Impresora","Tablet","Armario de Carga","Pantalla Táctil"},filter,false);
+        addFilterButtons(estadoRow,estadoSeleccionado,new String[]{"Todos","Disponible","Prestado","Averiado","De Baja"},filter,true);
+        buscar.textProperty().addListener((o,a,b)->filter.run());
         table.setRowFactory(tv->{TableRow<Equipo> row=new TableRow<>();row.setOnMouseClicked(e->{if(e.getClickCount()==2&&!row.isEmpty())dialogEquipo(row.getItem(),service,page);});return row;});
         ficha.setCellFactory(c->new TableCell<>(){protected void updateItem(String s,boolean empty){super.updateItem(s,empty);if(empty)setGraphic(null);else{Button b=new Button("→");b.getStyleClass().add("icon-button");b.setOnAction(e->dialogEquipo(getTableView().getItems().get(getIndex()),service,page));setGraphic(b);}}});
         page.getChildren().add(cardTable("Equipos registrados",base.size()+" equipos",table));
@@ -73,6 +79,7 @@ public final class ScreenFactory {
         TextField serie=new TextField(nuevo?"":original.numeroSerie());TextField marca=new TextField(nuevo?"":original.marca());TextField modelo=new TextField(nuevo?"":original.modelo());TextField ubicacion=new TextField(nuevo?"":original.ubicacion());
         ComboBox<String> tipo=new ComboBox<>(FXCollections.observableArrayList("PC","Portátil","Monitor","Impresora","Tablet","Armario de Carga","Pantalla Táctil"));
         ComboBox<String> estado=new ComboBox<>(FXCollections.observableArrayList("Disponible","Prestado","Averiado","De Baja"));
+        colorizeStatusComboBox(estado);
         tipo.setValue(nuevo?"PC":original.tipo());estado.setValue(nuevo?"Disponible":original.estado());
         TextField cpu=new TextField(nuevo||original.procesador()==null?"":original.procesador());TextField ram=new TextField(nuevo||original.memoriaRam()==null?"":original.memoriaRam());TextField disco=new TextField(nuevo||original.almacenamiento()==null?"":original.almacenamiento());
         DatePicker fechaBaja=new DatePicker(original!=null&&original.fechaBaja()!=null?LocalDate.parse(original.fechaBaja()) : null);
@@ -187,10 +194,10 @@ public final class ScreenFactory {
     private static Node incidencias(){
         IncidenciaService service=new IncidenciaService();VBox page=page("GESTIÓN DEL CENTRO / 05","Incidencias","Consulta las averías del centro, su seguimiento y las soluciones aplicadas.");
         var base=service.listar();page.getChildren().add(kpis(new Kpi("Pendientes de revisar",String.valueOf(base.stream().filter(i->i.estado().equals("Nueva")).count()),"Nueva"),new Kpi("En reparación",String.valueOf(base.stream().filter(i->i.estado().equals("Siendo Atendida")).count()),"Siendo Atendida"),new Kpi("Resueltas este curso",String.valueOf(base.stream().filter(i->i.estado().equals("Cerrada")).count()),"Cerrada")));
-        TextField buscar=new TextField();buscar.setPromptText("Buscar por avería, equipo o código");buscar.getStyleClass().add("search");ComboBox<String> estado=new ComboBox<>(FXCollections.observableArrayList("Todos","Nueva","Siendo Atendida","Cerrada"));estado.setValue("Todos");
+        TextField buscar=new TextField();buscar.setPromptText("Buscar por avería, equipo o código");buscar.getStyleClass().add("search");ComboBox<String> estado=new ComboBox<>(FXCollections.observableArrayList("Todos","Nueva","Siendo Atendida","Cerrada"));colorizeStatusComboBox(estado);estado.setValue("Todos");
         page.getChildren().add(new HBox(12,buscar,estado));
         TableView<Incidencia> table=new TableView<>();table.getStyleClass().add("data-table");var data=FXCollections.observableArrayList(base);table.setItems(data);
-        table.getColumns().setAll(column("Código",Incidencia::codigo),column("Avería y equipo",i->i.descripcion()+" · "+i.equipo()),column("Ubicación",Incidencia::ubicacion),column("Fecha de alta",Incidencia::fechaApertura),column("Estado",Incidencia::estado),column("Acción",i->"Siendo Atendida".equals(i.estado())?"Cerrar incidencia":"→"));
+        table.getColumns().setAll(column("Código",Incidencia::codigo),column("Avería y equipo",i->i.descripcion()+" · "+i.equipo()),column("Ubicación",Incidencia::ubicacion),column("Fecha de alta",Incidencia::fechaApertura),statusColumn("Estado",Incidencia::estado),column("Acción",i->"Siendo Atendida".equals(i.estado())?"Cerrar incidencia":"→"));
         page.getChildren().add(cardTable("Registro de averías",base.size()+" abiertas · "+base.stream().filter(i->i.estado().equals("Cerrada")).count()+" cerradas",table));return page;
     }
 
@@ -206,10 +213,70 @@ public final class ScreenFactory {
         VBox p=new VBox(16);p.getStyleClass().add("page");p.setPadding(new Insets(28,36,36,36));Label e=new Label(etiqueta);e.getStyleClass().add("section-label");Label t=new Label(titulo);t.getStyleClass().add("screen-title");Label d=new Label(descripcion);d.getStyleClass().add("screen-description");VBox header=new VBox(4,e,t,d);p.getChildren().add(header);return p;
     }
     private static void pageHeader(Pane page,Node action){if(page.getChildren().get(0) instanceof VBox h){HBox row=new HBox();row.setPrefHeight(1);Region r=new Region();HBox.setHgrow(r,Priority.ALWAYS);row.getChildren().addAll(r,action);h.getChildren().add(row);} }
-    private static HBox kpis(Kpi... kpis){HBox box=new HBox(16);box.getStyleClass().add("kpi-row");for(var k:kpis){VBox card=new VBox(6);card.getStyleClass().add("kpi-card");card.setPrefWidth(220);card.getChildren().addAll(new Label(k.title()),new Label(k.value()),new Label(k.support()));box.getChildren().add(card);}return box;}
+    private static HBox kpis(Kpi... kpis){HBox box=new HBox(16);box.getStyleClass().add("kpi-row");for(var k:kpis){VBox card=new VBox(6);card.getStyleClass().add("kpi-card");card.setPrefWidth(220);card.getChildren().addAll(new Label(k.title()),new Label(k.value()),statusLabel(k.support()));box.getChildren().add(card);}return box;}
     private static VBox cardTable(String title,String count,TableView<?> table){VBox card=new VBox(8);card.getStyleClass().add("card");card.setPadding(new Insets(16));HBox h=new HBox();h.getStyleClass().add("table-header");Label t=new Label(title);Label c=new Label(count);c.getStyleClass().add("muted");Region r=new Region();HBox.setHgrow(r,Priority.ALWAYS);h.getChildren().addAll(t,r,c);table.setPrefHeight(420);card.getChildren().addAll(h,table);return card;}
     private static <T> TableColumn<T,String> column(String title,java.util.function.Function<T,String> value){TableColumn<T,String> c=new TableColumn<>(title);c.setCellValueFactory(p->new javafx.beans.property.SimpleStringProperty(value.apply(p.getValue())));return c;}
+    private static <T> TableColumn<T,String> statusColumn(String title,java.util.function.Function<T,String> value){
+        TableColumn<T,String> column=column(title,value);
+        column.setCellFactory(col->new TableCell<>(){
+            @Override protected void updateItem(String status,boolean empty){
+                super.updateItem(status,empty);
+                if(empty||status==null){setText(null);setGraphic(null);return;}
+                setText(null);setGraphic(statusLabel(status));
+            }
+        });
+        return column;
+    }
+    private static Label statusLabel(String status){
+        Label label=new Label(status);String style=statusStyle(status);
+        if(!style.isEmpty())label.getStyleClass().addAll("status-badge",style);
+        return label;
+    }
+    private static String statusStyle(String status){
+        return switch(status){
+            case "Disponible","Cerrada"->"status-available";
+            case "Prestado","Siendo Atendida"->"status-loaned";
+            case "Averiado","Nueva"->"status-broken";
+            case "De Baja"->"status-retired";
+            default->"";
+        };
+    }
+    private static void colorizeStatusComboBox(ComboBox<String> combo){
+        combo.setCellFactory(list->new ListCell<>(){
+            @Override protected void updateItem(String status,boolean empty){
+                super.updateItem(status,empty);
+                getStyleClass().removeAll("status-badge","status-available","status-loaned","status-broken","status-retired");
+                if(empty||status==null){setText(null);return;}
+                setText(status);String style=statusStyle(status);
+                if(!style.isEmpty())getStyleClass().addAll("status-badge",style);
+            }
+        });
+        combo.setButtonCell(new ListCell<>(){
+            @Override protected void updateItem(String status,boolean empty){
+                super.updateItem(status,empty);
+                getStyleClass().removeAll("status-badge","status-available","status-loaned","status-broken","status-retired");
+                if(empty||status==null){setText(null);return;}
+                setText(status);String style=statusStyle(status);
+                if(!style.isEmpty())getStyleClass().addAll("status-badge",style);
+            }
+        });
+    }
     private static TableColumn<String,String> columnString(String title){TableColumn<String,String> c=new TableColumn<>(title);c.setCellValueFactory(p->new javafx.beans.property.SimpleStringProperty(p.getValue()));return c;}
+    private static void addFilterButtons(HBox row,String[] selected,String[] values,Runnable onChange,boolean estados){
+        for(String value:values){
+            Button button=new Button(value);button.getStyleClass().add("filter-chip");
+            if(estados&&!statusStyle(value).isEmpty())button.getStyleClass().add(statusStyle(value));
+            if(value.equals(selected[0]))button.getStyleClass().add(estados?"filter-chip-status-selected":"filter-chip-selected");
+            button.setOnAction(event->{
+                selected[0]=value;
+                row.getChildren().stream().filter(Button.class::isInstance).map(Button.class::cast)
+                        .forEach(chip->chip.getStyleClass().removeAll("filter-chip-selected","filter-chip-status-selected"));
+                button.getStyleClass().add(estados?"filter-chip-status-selected":"filter-chip-selected");
+                onChange.run();
+            });
+            row.getChildren().add(button);
+        }
+    }
     private static void addForm(GridPane form,int row,String label,Control field){form.add(new Label(label),0,row);form.add(field,1,row);field.setPrefWidth(260);}
     private record Kpi(String title,String value,String support){}
 }

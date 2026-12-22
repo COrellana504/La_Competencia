@@ -45,6 +45,17 @@
 .kpi-card Label:nth-of-type(1){-fx-font-size:12;-fx-text-fill:-tb-text-muted;}
 .kpi-card Label:nth-of-type(2){-fx-font-size:30;-fx-font-weight:bold;}
 .filters{-fx-alignment:CENTER_LEFT;-fx-padding:4 0;}
+.filter-panel{-fx-background-color:-tb-surface;-fx-background-radius:12;-fx-border-color:-tb-outline;-fx-border-radius:12;-fx-padding:12;}
+.filter-row{-fx-alignment:CENTER_LEFT;}
+.filter-row-label{-fx-pref-width:56;-fx-font-weight:bold;-fx-text-fill:-tb-text-muted;}
+.filter-chip{-fx-background-color:-tb-surface;-fx-text-fill:-tb-text-muted;-fx-border-color:-tb-outline;-fx-border-width:1;-fx-border-radius:16;-fx-background-radius:16;-fx-padding:7 12;-fx-font-weight:bold;}
+.filter-chip-selected{-fx-background-color:-tb-primary-container;-fx-text-fill:-tb-primary;-fx-border-color:-tb-primary;-fx-border-width:2;}
+.filter-chip-status-selected{-fx-border-width:2;}
+.status-badge{-fx-padding:4 10;-fx-font-weight:bold;-fx-background-radius:12;-fx-border-radius:12;-fx-border-width:1;}
+.status-available{-fx-background-color:#DFF4E8;-fx-text-fill:#146343;-fx-border-color:#146343;}
+.status-loaned{-fx-background-color:#E1EBFF;-fx-text-fill:#1E40AF;-fx-border-color:#1E40AF;}
+.status-broken{-fx-background-color:#FFE8E5;-fx-text-fill:#9C2925;-fx-border-color:#9C2925;}
+.status-retired{-fx-background-color:#EDF0F5;-fx-text-fill:#46546C;-fx-border-color:#46546C;}
 .search{-fx-pref-width:360;}
 .data-table{-fx-background-color:-tb-surface;-fx-border-color:-tb-outline;-fx-border-radius:12;-fx-background-radius:12;}
 .data-table .column-header{-fx-background-color:-tb-surface;-fx-font-size:12;-fx-text-fill:-tb-text-muted;}
