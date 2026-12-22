@@ -78,7 +78,8 @@ public final class ScreenFactory {
         DatePicker fechaBaja=new DatePicker(original!=null&&original.fechaBaja()!=null?LocalDate.parse(original.fechaBaja()) : null);
         addForm(form,0,"Número de serie",serie);addForm(form,1,"Marca",marca);addForm(form,2,"Modelo",modelo);addForm(form,3,"Ubicación",ubicacion);
         addForm(form,4,"Tipo",tipo);addForm(form,5,"Estado",estado);addForm(form,6,"Procesador",cpu);addForm(form,7,"Memoria RAM",ram);addForm(form,8,"Almacenamiento",disco);addForm(form,9,"Fecha de baja",fechaBaja);
-        dialog.getDialogPane().setContent(form);
+        ScrollPane contenido=new ScrollPane(form);contenido.setFitToWidth(true);contenido.setPrefViewportHeight(480);
+        dialog.getDialogPane().setContent(contenido);
         if(baja){form.getChildren().forEach(n->{if(n instanceof TextInputControl c)c.setDisable(true);if(n instanceof ComboBox<?> c)c.setDisable(true);if(n instanceof DatePicker c)c.setDisable(true);});}
         dialog.setResultConverter(bt->{if(bt!=guardar||baja)return null;String fb=fechaBaja.getValue()==null?null:fechaBaja.getValue().toString();return new Equipo(nuevo?0:original.id(),serie.getText(),tipo.getValue(),marca.getText(),modelo.getText(),ubicacion.getText(),estado.getValue(),nuevo?LocalDate.now().toString():original.fechaAlta(),fb,cpu.getText(),ram.getText(),disco.getText());});
         dialog.showAndWait().ifPresent(e->{try{service.guardar(e);Navigator.go(Screen.INVENTARIO);new Alert(Alert.AlertType.INFORMATION,"Equipo guardado").show();}catch(Exception ex){new Alert(Alert.AlertType.ERROR,ex.getMessage()).show();}});
@@ -115,6 +116,17 @@ public final class ScreenFactory {
         ComboBox<String> departamento=new ComboBox<>(FXCollections.observableArrayList("Matemáticas","Tecnología","Lengua y Literatura","Inglés","Informática"));
         ComboBox<String> curso=new ComboBox<>(FXCollections.observableArrayList("1.º ESO","2.º ESO","3.º ESO","4.º ESO","1.º Bachillerato","2.º Bachillerato"));
         ComboBox<String> grupo=new ComboBox<>(FXCollections.observableArrayList("A","B","C"));
+        if(!nuevo){
+            if("Profesor".equals(original.perfil())){
+                departamento.setValue(original.detalle());
+            }else if(original.detalle()!=null){
+                int separador=original.detalle().lastIndexOf(' ');
+                if(separador>0){
+                    curso.setValue(original.detalle().substring(0,separador));
+                    grupo.setValue(original.detalle().substring(separador+1));
+                }
+            }
+        }
         addForm(form,0,"Nombre y apellidos *",nombre);addForm(form,1,"Correo institucional *",correo);addForm(form,2,"Perfil *",perfil);
         addForm(form,3,"Departamento *",departamento);addForm(form,4,"Curso *",curso);addForm(form,5,"Grupo *",grupo);
         Runnable perfilUi=()->{boolean profesor=perfil.getValue().equals("Profesor");departamento.setDisable(!profesor);curso.setDisable(profesor);grupo.setDisable(profesor);};perfil.setOnAction(e->perfilUi.run());perfilUi.run();
