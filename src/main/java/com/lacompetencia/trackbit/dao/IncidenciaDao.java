@@ -19,4 +19,5 @@ public final class IncidenciaDao {
         }catch(SQLException ex){throw new IllegalStateException("Error al consultar incidencias",ex);}
         return items;
     }
+
 }
