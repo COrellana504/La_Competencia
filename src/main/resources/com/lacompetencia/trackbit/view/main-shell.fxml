@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+            fx:controller="com.lacompetencia.trackbit.ui.controller.MainShellController"
+            styleClass="app-shell">
+    <left>
+        <VBox spacing="6" prefWidth="244" styleClass="sidebar">
+            <padding><Insets top="24" right="16" bottom="24" left="16"/></padding>
+            <Label text="Aula TIC" styleClass="sidebar-logo"/>
+            <Label text="GESTIÓN DE INVENTARIO" styleClass="sidebar-subtitle"/>
+            <VBox spacing="2" styleClass="center-card">
+                <padding><Insets top="12" right="12" bottom="12" left="12"/></padding>
+                <Label fx:id="centerTitle" styleClass="center-name"/>
+                <Label text="Curso 2026–2027"/>
+            </VBox>
+            <Label text="ÁREA DE GESTIÓN" styleClass="sidebar-section"/>
+            <VBox fx:id="navItems" spacing="6"/>
+            <Region VBox.vgrow="ALWAYS"/>
+            <Label fx:id="account" styleClass="account"/>
+            <Button text="Cerrar sesión" onAction="#cerrarSesion" maxWidth="Infinity"
+                    styleClass="nav-item"/>
+        </VBox>
+    </left>
+    <center>
+        <VBox styleClass="work-area">
+            <HBox prefHeight="68" styleClass="topbar">
+                <padding><Insets top="0" right="36" bottom="0" left="36"/></padding>
+                <Button text="Gestión TIC" onAction="#irInventario" styleClass="breadcrumb"/>
+                <Label fx:id="route" styleClass="breadcrumb"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="centerName" styleClass="top-center"/>
+            </HBox>
+            <StackPane fx:id="screenHost" VBox.vgrow="ALWAYS"/>
+        </VBox>
+    </center>
+</BorderPane>
