@@ -1,0 +1,174 @@
+package com.lacompetencia.trackbit.ui.controller;
+
+import com.lacompetencia.trackbit.model.*;
+import com.lacompetencia.trackbit.service.*;
+import com.lacompetencia.trackbit.ui.nav.Screen;
+import javafx.collections.*;
+import javafx.geometry.Insets;
+import javafx.geometry.Pos;
+import javafx.scene.Node;
+import javafx.scene.control.*;
+import javafx.scene.layout.*;
+
+import java.time.LocalDate;
+import java.util.Locale;
+import java.util.List;
+
+/** Construye las vistas principales de la aplicación. */
+public final class ScreenFactory {
+    private ScreenFactory(){}
+
+    public static Node create(Screen screen){
+        return switch(screen){
+            case INVENTARIO->inventario();
+            case USUARIOS->usuarios();
+            case PRESTAMOS->prestamos();
+            case INCIDENCIAS->incidencias();
+            case INFORMES->informes();
+            default->new Label("Acceso");
+        };
+    }
+
+    private static Node inventario(){
+        InventarioService service=new InventarioService();
+        VBox page=page("GESTIÓN DEL CENTRO / 02","Inventario","Consulta y mantén el registro de los equipos informáticos del instituto.");
+        Button nuevo=new Button("+ Nuevo Equipo");nuevo.getStyleClass().add("btn-primary");nuevo.setOnAction(e->dialogEquipo(null,service,page));pageHeader(page,nuevo);
+        HBox kpis=kpis(
+                new Kpi("Equipos registrados",String.valueOf(service.listar().size())," tipos"),
+                new Kpi("Listos para usar",String.valueOf(service.listar().stream().filter(e->e.estado().equals("Disponible")).count()),"Disponible"),
+                new Kpi("Fuera del centro",String.valueOf(service.listar().stream().filter(e->e.estado().equals("Prestado")).count()),"Prestado"),
+                new Kpi("Requieren revisión",String.valueOf(service.listar().stream().filter(e->e.estado().equals("Averiado")).count()),"Averiado"));
+        page.getChildren().add(kpis);
+        TextField buscar=new TextField();buscar.setPromptText("Buscar por código, equipo o ubicación");buscar.getStyleClass().add("search");
+        ComboBox<String> tipo=new ComboBox<>(FXCollections.observableArrayList("Todos","PC","Portátil","Monitor","Impresora","Tablet","Armario de Carga","Pantalla Táctil"));
+        ComboBox<String> estado=new ComboBox<>(FXCollections.observableArrayList("Todos","Disponible","Prestado","Averiado","De Baja"));
+        tipo.setValue("Todos");estado.setValue("Todos");
+        HBox filters=new HBox(12,buscar, new Label("Tipo"),tipo,new Label("Estado"),estado);filters.getStyleClass().add("filters");page.getChildren().add(filters);
+        TableView<Equipo> table=new TableView<>();table.getStyleClass().add("data-table");table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        TableColumn<Equipo,String> codigo=column("Código",e->e.codigo());TableColumn<Equipo,String> equipo=column("Equipo",e->e.marca()+" "+e.modelo());
+        TableColumn<Equipo,String> tp=column("Tipo",Equipo::tipo);TableColumn<Equipo,String> ub=column("Ubicación",Equipo::ubicacion);
+        TableColumn<Equipo,String> est=column("Estado",Equipo::estado);TableColumn<Equipo,String> ficha=column("Ficha",e->"Ver ficha");
+        table.getColumns().setAll(codigo,equipo,tp,ub,est,ficha);
+        var base=service.listar();
+        ObservableList<Equipo> data=FXCollections.observableArrayList(base);table.setItems(data);
+        Runnable filter=()->{String q=buscar.getText().toLowerCase(Locale.ROOT);data.setAll(base.stream().filter(e->(tipo.getValue().equals("Todos")||e.tipo().equals(tipo.getValue()))
+                &&(estado.getValue().equals("Todos")||e.estado().equals(estado.getValue()))
+                &&(q.isBlank()||e.codigo().toLowerCase().contains(q)||e.marca().toLowerCase().contains(q)||e.modelo().toLowerCase().contains(q)||e.ubicacion().toLowerCase().contains(q))).toList());};
+        buscar.textProperty().addListener((o,a,b)->filter.run());tipo.setOnAction(e->filter.run());estado.setOnAction(e->filter.run());
+        table.setRowFactory(tv->{TableRow<Equipo> row=new TableRow<>();row.setOnMouseClicked(e->{if(e.getClickCount()==2&&!row.isEmpty())dialogEquipo(row.getItem(),service,page);});return row;});
+        ficha.setCellFactory(c->new TableCell<>(){protected void updateItem(String s,boolean empty){super.updateItem(s,empty);if(empty)setGraphic(null);else{Button b=new Button("→");b.getStyleClass().add("icon-button");b.setOnAction(e->dialogEquipo(getTableView().getItems().get(getIndex()),service,page));setGraphic(b);}}});
+        page.getChildren().add(cardTable("Equipos registrados",base.size()+" equipos",table));
+        return page;
+    }
+
+    private static void dialogEquipo(Equipo original,InventarioService service,Node owner){
+        boolean nuevo=original==null;
+        boolean baja=original!=null&&"De Baja".equals(original.estado());
+        Dialog<Equipo> dialog=new Dialog<>();dialog.setTitle(nuevo?"Nuevo equipo":"Ficha de equipo");
+        dialog.getDialogPane().getStylesheets().add(ScreenFactory.class.getResource("/com/lacompetencia/trackbit/css/trackbit.css").toExternalForm());
+        ButtonType guardar=new ButtonType(nuevo?"Crear equipo":"Guardar cambios",ButtonBar.ButtonData.OK_DONE);
+        dialog.getDialogPane().getButtonTypes().addAll(guardar,ButtonType.CANCEL);
+        GridPane form=new GridPane();form.setHgap(12);form.setVgap(8);form.setPadding(new Insets(20));
+        TextField serie=new TextField(nuevo?"":original.numeroSerie());TextField marca=new TextField(nuevo?"":original.marca());TextField modelo=new TextField(nuevo?"":original.modelo());TextField ubicacion=new TextField(nuevo?"":original.ubicacion());
+        ComboBox<String> tipo=new ComboBox<>(FXCollections.observableArrayList("PC","Portátil","Monitor","Impresora","Tablet","Armario de Carga","Pantalla Táctil"));
+        ComboBox<String> estado=new ComboBox<>(FXCollections.observableArrayList("Disponible","Prestado","Averiado","De Baja"));
+        tipo.setValue(nuevo?"PC":original.tipo());estado.setValue(nuevo?"Disponible":original.estado());
+        TextField cpu=new TextField(nuevo||original.procesador()==null?"":original.procesador());TextField ram=new TextField(nuevo||original.memoriaRam()==null?"":original.memoriaRam());TextField disco=new TextField(nuevo||original.almacenamiento()==null?"":original.almacenamiento());
+        DatePicker fechaBaja=new DatePicker(original!=null&&original.fechaBaja()!=null?LocalDate.parse(original.fechaBaja()) : null);
+        addForm(form,0,"Número de serie",serie);addForm(form,1,"Marca",marca);addForm(form,2,"Modelo",modelo);addForm(form,3,"Ubicación",ubicacion);
+        addForm(form,4,"Tipo",tipo);addForm(form,5,"Estado",estado);addForm(form,6,"Procesador",cpu);addForm(form,7,"Memoria RAM",ram);addForm(form,8,"Almacenamiento",disco);addForm(form,9,"Fecha de baja",fechaBaja);
+        dialog.getDialogPane().setContent(form);
+        if(baja){form.getChildren().forEach(n->{if(n instanceof TextInputControl c)c.setDisable(true);if(n instanceof ComboBox<?> c)c.setDisable(true);if(n instanceof DatePicker c)c.setDisable(true);});}
+        dialog.setResultConverter(bt->{if(bt!=guardar||baja)return null;String fb=fechaBaja.getValue()==null?null:fechaBaja.getValue().toString();return new Equipo(nuevo?0:original.id(),serie.getText(),tipo.getValue(),marca.getText(),modelo.getText(),ubicacion.getText(),estado.getValue(),nuevo?LocalDate.now().toString():original.fechaAlta(),fb,cpu.getText(),ram.getText(),disco.getText());});
+        dialog.showAndWait().ifPresent(e->{try{service.guardar(e);new Alert(Alert.AlertType.INFORMATION,"Equipo guardado").show();}catch(Exception ex){new Alert(Alert.AlertType.ERROR,ex.getMessage()).show();}});
+    }
+
+    private static Node usuarios(){
+        UsuarioService service=new UsuarioService();VBox page=page("GESTIÓN DEL CENTRO / 03","Usuarios","Administra las fichas de profesores y alumnos autorizados a solicitar equipos.");
+        Button nuevo=new Button("+ Nuevo usuario");nuevo.getStyleClass().add("btn-primary");nuevo.setOnAction(e->dialogUsuario(null,service));pageHeader(page,nuevo);
+        List<Arrendatario> personas=service.listar();
+        page.getChildren().add(kpis(new Kpi("Personas registradas",String.valueOf(personas.size()),"Curso actual"),
+                new Kpi("Personal docente",String.valueOf(personas.stream().filter(p->p.perfil().equals("Profesor")).count()),"Profesor"),
+                new Kpi("Estudiantes",String.valueOf(personas.stream().filter(p->p.perfil().equals("Alumno")).count()),"Alumno")));
+        TextField buscar=new TextField();buscar.setPromptText("Buscar por nombre o correo");buscar.getStyleClass().add("search");
+        ComboBox<String> pestaña=new ComboBox<>(FXCollections.observableArrayList("Todos","Profesores","Alumnos"));pestaña.setValue("Todos");
+        HBox filtros=new HBox(12,pestaña,buscar);filtros.getStyleClass().add("filters");page.getChildren().add(filtros);
+        TableView<Arrendatario> table=new TableView<>();table.getStyleClass().add("data-table");table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        TableColumn<Arrendatario,String> nombre=column("Nombre",Arrendatario::nombre);TableColumn<Arrendatario,String> correo=column("Correo institucional",Arrendatario::correo);
+        TableColumn<Arrendatario,String> perfil=column("Perfil",Arrendatario::perfil);TableColumn<Arrendatario,String> detalle=column("Departamento / Grupo",Arrendatario::detalle);TableColumn<Arrendatario,String> accion=column("Acción",p->"→");
+        table.getColumns().setAll(nombre,correo,perfil,detalle,accion);var data=FXCollections.observableArrayList(personas);table.setItems(data);
+        accion.setCellFactory(c->new TableCell<>(){protected void updateItem(String s,boolean empty){super.updateItem(s,empty);if(empty)setGraphic(null);else{Button b=new Button("→");b.setOnAction(e->dialogUsuario(getTableView().getItems().get(getIndex()),service));setGraphic(b);}}});
+        Runnable filtro=()->data.setAll(personas.stream().filter(p->(pestaña.getValue().equals("Todos")||(pestaña.getValue().equals("Profesores")&&p.perfil().equals("Profesor"))||(pestaña.getValue().equals("Alumnos")&&p.perfil().equals("Alumno")))
+                &&(buscar.getText().isBlank()||p.nombre().toLowerCase().contains(buscar.getText().toLowerCase())||p.correo().toLowerCase().contains(buscar.getText().toLowerCase()))).toList());
+        buscar.textProperty().addListener((o,a,b)->filtro.run());pestaña.setOnAction(e->filtro.run());
+        page.getChildren().add(cardTable("Directorio de usuarios",personas.size()+" personas",table));return page;
+    }
+
+    private static void dialogUsuario(Arrendatario original,UsuarioService service){
+        boolean nuevo=original==null;Dialog<Arrendatario> d=new Dialog<>();d.setTitle(nuevo?"Nuevo usuario":"Editar usuario");
+        d.getDialogPane().getStylesheets().add(ScreenFactory.class.getResource("/com/lacompetencia/trackbit/css/trackbit.css").toExternalForm());
+        ButtonType ok=new ButtonType(nuevo?"Crear usuario":"Guardar cambios",ButtonBar.ButtonData.OK_DONE);d.getDialogPane().getButtonTypes().addAll(ok,ButtonType.CANCEL);
+        GridPane form=new GridPane();form.setHgap(12);form.setVgap(8);form.setPadding(new Insets(20));
+        TextField nombre=new TextField(nuevo?"":original.nombre());TextField correo=new TextField(nuevo?"":original.correo());
+        ComboBox<String> perfil=new ComboBox<>(FXCollections.observableArrayList("Profesor","Alumno"));perfil.setValue(nuevo?"Profesor":original.perfil());perfil.setDisable(!nuevo);
+        ComboBox<String> departamento=new ComboBox<>(FXCollections.observableArrayList("Matemáticas","Tecnología","Lengua y Literatura","Inglés","Informática"));
+        ComboBox<String> curso=new ComboBox<>(FXCollections.observableArrayList("1.º ESO","2.º ESO","3.º ESO","4.º ESO","1.º Bachillerato","2.º Bachillerato"));
+        ComboBox<String> grupo=new ComboBox<>(FXCollections.observableArrayList("A","B","C"));
+        addForm(form,0,"Nombre y apellidos *",nombre);addForm(form,1,"Correo institucional *",correo);addForm(form,2,"Perfil *",perfil);
+        addForm(form,3,"Departamento *",departamento);addForm(form,4,"Curso *",curso);addForm(form,5,"Grupo *",grupo);
+        Runnable perfilUi=()->{boolean profesor=perfil.getValue().equals("Profesor");departamento.setDisable(!profesor);curso.setDisable(profesor);grupo.setDisable(profesor);};perfil.setOnAction(e->perfilUi.run());perfilUi.run();
+        d.getDialogPane().setContent(form);d.setResultConverter(bt->{if(bt!=ok)return null;String detalle="Profesor".equals(perfil.getValue())?departamento.getValue():curso.getValue()+" "+grupo.getValue();return new Arrendatario(nuevo?0:original.id(),correo.getText(),nombre.getText(),perfil.getValue(),detalle);});
+        d.showAndWait().ifPresent(p->{try{service.guardar(p,"Profesor".equals(p.perfil())?departamento.getValue():null,"Alumno".equals(p.perfil())&&curso.getValue()!=null&&grupo.getValue()!=null?curso.getValue()+" "+grupo.getValue():null,nuevo);new Alert(Alert.AlertType.INFORMATION,"Usuario guardado").show();}catch(Exception ex){new Alert(Alert.AlertType.ERROR,ex.getMessage()).show();}});
+    }
+
+    private static Node prestamos(){
+        PrestamoService service=new PrestamoService();VBox page=page("GESTIÓN DEL CENTRO / 04","Préstamos","Registra entregas y devoluciones de portátiles y tablets del centro.");
+        var activos=service.activos();long vencidos=activos.stream().filter(p->p.limite().compareTo(LocalDate.now().toString())<0&&p.devolucion()==null).count();
+        page.getChildren().add(kpis(new Kpi("Préstamos activos",String.valueOf(activos.size()),"Activos"),new Kpi("Devoluciones hoy",String.valueOf(activos.stream().filter(p->p.limite().equals(LocalDate.now().toString())).count()),LocalDate.now().toString()),new Kpi("Fuera de plazo",String.valueOf(vencidos),"Vencido")));
+        HBox zones=new HBox(24);zones.setPrefHeight(520);VBox left=new VBox(12);left.setPrefWidth(728);VBox right=new VBox(12);right.setPrefWidth(376);
+        TextField buscar=new TextField();buscar.setPromptText("Buscar por usuario o equipo");buscar.getStyleClass().add("search");CheckBox solo=new CheckBox("Solo activos");solo.setSelected(true);
+        TableView<Prestamo> table=new TableView<>();table.getStyleClass().add("data-table");
+        TableColumn<Prestamo,String> accion=column("Acción",p->"Devolver");
+        table.getColumns().setAll(column("Código",Prestamo::codigo),column("Usuario",Prestamo::usuario),column("Equipo",Prestamo::equipo),column("Salida",Prestamo::salida),column("Devolución",Prestamo::limite),accion);
+        var data=FXCollections.observableArrayList(activos);table.setItems(data);        Runnable filtro=()->data.setAll(activos.stream().filter(p->buscar.getText().isBlank()||p.usuario().toLowerCase().contains(buscar.getText().toLowerCase())||p.equipo().toLowerCase().contains(buscar.getText().toLowerCase())).toList());buscar.textProperty().addListener((o,a,b)->filtro.run());
+        accion.setCellFactory(c->new TableCell<>(){protected void updateItem(String s,boolean empty){super.updateItem(s,empty);if(empty)setGraphic(null);else{Button b=new Button("Devolver");b.setOnAction(e->new Alert(Alert.AlertType.INFORMATION,"Disponible en la próxima versión").show());setGraphic(b);}}});
+        left.getChildren().addAll(new HBox(12,buscar,solo),cardTable("Préstamos activos",activos.size()+" activos",table));
+        VBox form=new VBox(10);form.getStyleClass().add("card");form.setPadding(new Insets(20));form.getChildren().addAll(new Label("REGISTRO DE ENTREGA"),new Label("Selecciona a la persona y el equipo que se entregará."));
+        TextField correo=new TextField();correo.setPromptText("Usuario · correo institucional");Label persona=new Label();ComboBox<Equipo> equipo=new ComboBox<>(FXCollections.observableArrayList(service.disponibles()));equipo.setPromptText("Equipo disponible");equipo.setCellFactory(v->new ListCell<>(){protected void updateItem(Equipo e,boolean empty){super.updateItem(e,empty);setText(empty||e==null?"":e.codigo()+" · "+e.marca()+" "+e.modelo());}});
+        equipo.setButtonCell(equipo.getCellFactory().call(null));
+        correo.textProperty().addListener((o,a,b)->{var p=new UsuarioService().buscarCorreo(b.trim());persona.setText(p==null&&(b.trim().isEmpty())?"":p==null?"No hay ninguna persona con ese correo":"✓ "+p.nombre()+" · "+p.perfil()+" · "+p.detalle());persona.getStyleClass().setAll(p==null?"field-error":"field-success");});
+        DatePicker salida=new DatePicker(LocalDate.now());DatePicker limite=new DatePicker(LocalDate.now().plusDays(7));Button registrar=new Button("Registrar préstamo");registrar.getStyleClass().add("btn-primary");
+        final Arrendatario[] seleccion={null};correo.textProperty().addListener((o,a,b)->seleccion[0]=new UsuarioService().buscarCorreo(b.trim()));
+        registrar.setOnAction(e->{try{if(seleccion[0]==null){new Alert(Alert.AlertType.ERROR,"No hay ninguna persona con ese correo").show();return;}service.registrar(equipo.getValue()==null?0:equipo.getValue().id(),seleccion[0].id(),salida.getValue(),limite.getValue());new Alert(Alert.AlertType.INFORMATION,"Préstamo registrado").show();correo.clear();equipo.setValue(null);}catch(Exception ex){new Alert(Alert.AlertType.ERROR,ex.getMessage()).show();}});
+        form.getChildren().addAll(new Label("Usuario · correo institucional"),correo,persona,new Label("Equipo disponible"),equipo,new Label("Solo portátiles y tablets con estado Disponible."),new Label("Fecha de salida"),salida,new Label("Fecha de devolución"),limite,registrar);right.getChildren().add(form);zones.getChildren().addAll(left,right);page.getChildren().add(zones);return page;
+    }
+
+    private static Node incidencias(){
+        IncidenciaService service=new IncidenciaService();VBox page=page("GESTIÓN DEL CENTRO / 05","Incidencias","Consulta las averías del centro, su seguimiento y las soluciones aplicadas.");
+        var base=service.listar();page.getChildren().add(kpis(new Kpi("Pendientes de revisar",String.valueOf(base.stream().filter(i->i.estado().equals("Nueva")).count()),"Nueva"),new Kpi("En reparación",String.valueOf(base.stream().filter(i->i.estado().equals("Siendo Atendida")).count()),"Siendo Atendida"),new Kpi("Resueltas este curso",String.valueOf(base.stream().filter(i->i.estado().equals("Cerrada")).count()),"Cerrada")));
+        TextField buscar=new TextField();buscar.setPromptText("Buscar por avería, equipo o código");buscar.getStyleClass().add("search");ComboBox<String> estado=new ComboBox<>(FXCollections.observableArrayList("Todos","Nueva","Siendo Atendida","Cerrada"));estado.setValue("Todos");
+        page.getChildren().add(new HBox(12,buscar,estado));
+        TableView<Incidencia> table=new TableView<>();table.getStyleClass().add("data-table");var data=FXCollections.observableArrayList(base);table.setItems(data);
+        table.getColumns().setAll(column("Código",Incidencia::codigo),column("Avería y equipo",i->i.descripcion()+" · "+i.equipo()),column("Ubicación",Incidencia::ubicacion),column("Fecha de alta",Incidencia::fechaApertura),column("Estado",Incidencia::estado),column("Acción",i->"Siendo Atendida".equals(i.estado())?"Cerrar incidencia":"→"));
+        page.getChildren().add(cardTable("Registro de averías",base.size()+" abiertas · "+base.stream().filter(i->i.estado().equals("Cerrada")).count()+" cerradas",table));return page;
+    }
+
+    private static Node informes(){
+        VBox page=page("GESTIÓN DEL CENTRO / 06","Informes","Prepara listados del centro para archivo, seguimiento o impresión.");
+        HBox actions=new HBox(12);Button imprimir=new Button("Imprimir");Button pdf=new Button("Exportar PDF");imprimir.setOnAction(e->new Alert(Alert.AlertType.INFORMATION,"Disponible en la próxima versión").show());pdf.setOnAction(e->new Alert(Alert.AlertType.INFORMATION,"Disponible en la próxima versión").show());actions.getChildren().addAll(imprimir,pdf);pageHeader(page,actions);
+        TabPane tabs=new TabPane();Tab inventario=new Tab("Inventario Completo");inventario.setClosable(false);inventario.setContent(new Label("Vista preliminar · Inventario completo"));
+        Tab prestamos=new Tab("Préstamos Activos");prestamos.setClosable(false);TableView<String> muestra=new TableView<>();muestra.getColumns().setAll(columnString("Usuario"),columnString("Departamento"),columnString("Equipo"),columnString("Devolución"));muestra.setItems(FXCollections.observableArrayList("Ana López|Matemáticas|EQ-003|7 días","Javier Ruiz|Tecnología|EQ-010|Hoy","Sofía Gómez|4.º ESO B|EQ-020|Próxima semana"));prestamos.setContent(muestra);
+        Tab averias=new Tab("Averías");averias.setClosable(false);averias.setContent(new Label("Vista preliminar · Averías"));tabs.getTabs().addAll(inventario,prestamos,averias);page.getChildren().add(tabs);return page;
+    }
+
+    private static VBox page(String etiqueta,String titulo,String descripcion){
+        VBox p=new VBox(16);p.getStyleClass().add("page");p.setPadding(new Insets(28,36,36,36));Label e=new Label(etiqueta);e.getStyleClass().add("section-label");Label t=new Label(titulo);t.getStyleClass().add("screen-title");Label d=new Label(descripcion);d.getStyleClass().add("screen-description");VBox header=new VBox(4,e,t,d);p.getChildren().add(header);return p;
+    }
+    private static void pageHeader(Pane page,Node action){if(page.getChildren().get(0) instanceof VBox h){HBox row=new HBox();row.setPrefHeight(1);Region r=new Region();HBox.setHgrow(r,Priority.ALWAYS);row.getChildren().addAll(r,action);h.getChildren().add(row);} }
+    private static HBox kpis(Kpi... kpis){HBox box=new HBox(16);box.getStyleClass().add("kpi-row");for(var k:kpis){VBox card=new VBox(6);card.getStyleClass().add("kpi-card");card.setPrefWidth(220);card.getChildren().addAll(new Label(k.title()),new Label(k.value()),new Label(k.support()));box.getChildren().add(card);}return box;}
+    private static VBox cardTable(String title,String count,TableView<?> table){VBox card=new VBox(8);card.getStyleClass().add("card");card.setPadding(new Insets(16));HBox h=new HBox();h.getStyleClass().add("table-header");Label t=new Label(title);Label c=new Label(count);c.getStyleClass().add("muted");Region r=new Region();HBox.setHgrow(r,Priority.ALWAYS);h.getChildren().addAll(t,r,c);table.setPrefHeight(420);card.getChildren().addAll(h,table);return card;}
+    private static <T> TableColumn<T,String> column(String title,java.util.function.Function<T,String> value){TableColumn<T,String> c=new TableColumn<>(title);c.setCellValueFactory(p->new javafx.beans.property.SimpleStringProperty(value.apply(p.getValue())));return c;}
+    private static TableColumn<String,String> columnString(String title){TableColumn<String,String> c=new TableColumn<>(title);c.setCellValueFactory(p->new javafx.beans.property.SimpleStringProperty(p.getValue()));return c;}
+    private static void addForm(GridPane form,int row,String label,Control field){form.add(new Label(label),0,row);form.add(field,1,row);field.setPrefWidth(260);}
+    private record Kpi(String title,String value,String support){}
+}

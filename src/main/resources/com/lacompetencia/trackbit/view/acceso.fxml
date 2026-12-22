@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<StackPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+           fx:controller="com.lacompetencia.trackbit.ui.controller.LoginController" styleClass="login-page">
+    <VBox styleClass="login-header" spacing="4" StackPane.alignment="TOP_LEFT">
+        <padding><Insets top="28" left="48" right="48" bottom="28"/></padding>
+        <Label text="Aula TIC" styleClass="login-brand"/>
+        <Label text="GESTIÓN DE INVENTARIO" styleClass="login-subbrand"/>
+    </VBox>
+    <Label text="IES FRANCISCO DE QUEVEDO  ·  CURSO 2026–2027" styleClass="login-center-chip" StackPane.alignment="TOP_RIGHT">
+        <StackPane.margin><Insets top="36" right="48"/></StackPane.margin>
+    </Label>
+    <VBox styleClass="login-card" spacing="12" prefWidth="464" maxWidth="464" alignment="CENTER_LEFT"
+          StackPane.alignment="CENTER">
+        <padding><Insets top="36" right="36" bottom="30" left="36"/></padding>
+        <Label text="ACCESO DEL PERSONAL" styleClass="section-label"/>
+        <Label text="Inicia sesión" styleClass="login-title"/>
+        <Label text="Gestiona los equipos, préstamos e incidencias del instituto." styleClass="muted" wrapText="true"/>
+        <Label text="Usuario" styleClass="field-label"/>
+        <TextField fx:id="usuario" promptText="Nombre de usuario" onAction="#iniciarSesion"/>
+        <Label fx:id="errorUsuario" styleClass="field-error"/>
+        <Label text="Contraseña" styleClass="field-label"/>
+        <HBox fx:id="passwordBox" spacing="0" styleClass="password-box">
+            <PasswordField fx:id="password" promptText="Contraseña" HBox.hgrow="ALWAYS" onAction="#iniciarSesion"/>
+            <TextField fx:id="passwordVisible" HBox.hgrow="ALWAYS" promptText="Contraseña" onAction="#iniciarSesion"/>
+            <Button fx:id="eye" text="Ver" onAction="#mostrarOcultar" styleClass="eye-button"/>
+        </HBox>
+        <Label fx:id="errorPassword" styleClass="field-error"/>
+        <Label fx:id="errorGeneral" styleClass="login-error" wrapText="true"/>
+        <Button text="Iniciar sesión →" onAction="#iniciarSesion" styleClass="btn-primary,login-button" maxWidth="Infinity"/>
+        <Label text="Escudo  Uso interno del centro educativo" styleClass="login-footnote"/>
+    </VBox>
+    <Label text="IES Francisco de Quevedo / Coordinación TIC" styleClass="login-footer" StackPane.alignment="BOTTOM_LEFT">
+        <StackPane.margin><Insets left="48" bottom="28"/></StackPane.margin>
+    </Label>
+    <Label text="CURSO 2026–2027" styleClass="login-footer" StackPane.alignment="BOTTOM_RIGHT">
+        <StackPane.margin><Insets right="48" bottom="28"/></StackPane.margin>
+    </Label>
+</StackPane>

@@ -1,0 +1,51 @@
+.root {
+-tb-primary: #1E40AF;-tb-primary-container: #E8F0FE;-tb-surface: #FFFFFF;-tb-background: #F8FAFC;
+-tb-outline: #E2E8F0;-tb-text: #0F172A;-tb-text-muted: #5F6B7A;-tb-success: #1E7B4B;
+-tb-error: #B3261E;-tb-neutral: #5F6B7A;-tb-warning: #8A5A00;
+-fx-font-family: "Roboto","Segoe UI";-fx-text-fill: -tb-text;-fx-background-color: -tb-background;
+}
+.login-page{-fx-background-color:-tb-background;}
+.login-header,.login-card,.login-footer,.login-center-chip{-fx-background-color:transparent;}
+.login-brand{-fx-font-size:22;-fx-font-weight:bold;-fx-text-fill:-tb-primary;}
+.login-subbrand,.muted{-fx-font-size:13;-fx-text-fill:-tb-text-muted;}
+.login-center-chip{-fx-border-color:-tb-outline;-fx-border-radius:30;-fx-background-color:-tb-surface;-fx-background-radius:30;-fx-padding:10 18;}
+.login-card{-fx-background-color:-tb-surface;-fx-background-radius:16;-fx-border-color:-tb-outline;-fx-border-radius:16;-fx-effect:dropshadow(gaussian,rgba(15,23,42,0.12),20,0,0,8);}
+.login-title,.screen-title{-fx-font-size:32;-fx-font-weight:bold;}
+.section-label{-fx-font-size:11;-fx-font-weight:bold;-fx-text-fill:-tb-primary;-fx-letter-spacing:1;}
+.field-label{-fx-font-size:13;-fx-font-weight:bold;}
+.text-field,.password-field,.combo-box,.date-picker{-fx-background-color:-tb-surface;-fx-border-color:-tb-outline;-fx-border-radius:10;-fx-background-radius:10;-fx-padding:8;}
+.password-box .text-field,.password-box .password-field{-fx-border-width:0;}
+.eye-button{-fx-background-color:transparent;-fx-text-fill:-tb-primary;}
+.field-error,.login-error{-fx-text-fill:-tb-error;-fx-font-size:12;}
+.field-success{-fx-text-fill:-tb-success;-fx-font-size:12;}
+.login-button{-fx-pref-height:48;}
+.login-footnote,.login-footer{-fx-text-fill:-tb-text-muted;-fx-font-size:12;}
+.btn-primary{-fx-background-color:-tb-primary;-fx-text-fill:white;-fx-background-radius:30;-fx-padding:10 18;-fx-font-weight:bold;}
+.btn-primary:hover{-fx-background-color:#17378f;}
+.app-shell{-fx-background-color:-tb-background;}
+.sidebar{-fx-background-color:-tb-surface;-fx-border-color:-tb-outline;-fx-border-width:0 1 0 0;}
+.sidebar-logo{-fx-font-size:22;-fx-font-weight:bold;-fx-text-fill:-tb-primary;}
+.sidebar-subtitle,.sidebar-section{-fx-font-size:10;-fx-font-weight:bold;-fx-text-fill:-tb-text-muted;}
+.sidebar-section{-fx-padding:18 8 4;}
+.center-card{-fx-background-color:-tb-primary-container;-fx-background-radius:12;-fx-border-color:-tb-outline;-fx-border-radius:12;}
+.nav-item{-fx-background-color:transparent;-fx-alignment:CENTER_LEFT;-fx-padding:12 14;-fx-background-radius:10;-fx-font-size:14;}
+.nav-item.active{-fx-background-color:-tb-primary-container;-fx-text-fill:-tb-primary;-fx-font-weight:bold;}
+.account{-fx-font-size:12;-fx-padding:8;-fx-text-fill:-tb-text-muted;}
+.topbar{-fx-background-color:-tb-surface;-fx-border-color:-tb-outline;-fx-border-width:0 0 1 0;-fx-alignment:CENTER_LEFT;}
+.breadcrumb{-fx-background-color:transparent;-fx-text-fill:-tb-text-muted;}
+.top-center{-fx-text-fill:-tb-text-muted;}
+.work-area{-fx-background-color:-tb-background;}
+.page{-fx-background-color:-tb-background;}
+.screen-description{-fx-font-size:14;-fx-text-fill:-tb-text-muted;}
+.kpi-row{-fx-padding:4 0;}
+.kpi-card,.card{-fx-background-color:-tb-surface;-fx-border-color:-tb-outline;-fx-border-radius:16;-fx-background-radius:16;-fx-effect:dropshadow(gaussian,rgba(15,23,42,0.05),8,0,0,2);}
+.kpi-card{-fx-padding:18;-fx-pref-height:112;}
+.kpi-card Label:nth-of-type(1){-fx-font-size:12;-fx-text-fill:-tb-text-muted;}
+.kpi-card Label:nth-of-type(2){-fx-font-size:30;-fx-font-weight:bold;}
+.filters{-fx-alignment:CENTER_LEFT;-fx-padding:4 0;}
+.search{-fx-pref-width:360;}
+.data-table{-fx-background-color:-tb-surface;-fx-border-color:-tb-outline;-fx-border-radius:12;-fx-background-radius:12;}
+.data-table .column-header{-fx-background-color:-tb-surface;-fx-font-size:12;-fx-text-fill:-tb-text-muted;}
+.data-table .table-row-cell{-fx-cell-size:52;-fx-border-color:-tb-outline;-fx-border-width:0 0 1 0;}
+.table-header{-fx-alignment:CENTER_LEFT;-fx-padding:4 4 10;}
+.icon-button{-fx-background-radius:30;-fx-background-color:-tb-primary-container;-fx-text-fill:-tb-primary;}
