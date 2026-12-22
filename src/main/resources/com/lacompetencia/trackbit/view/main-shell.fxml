@@ -24,7 +24,7 @@
             <VBox fx:id="navItems" spacing="6"/>
             <Region VBox.vgrow="ALWAYS"/>
             <Label fx:id="account" styleClass="account"/>
-            <Button text="Cerrar sesión" onAction="#cerrarSesion" maxWidth="Infinity"
+            <Button fx:id="logout" text="Cerrar sesión" onAction="#cerrarSesion" maxWidth="Infinity"
                     styleClass="nav-item"/>
         </VBox>
     </left>

@@ -12,25 +12,31 @@
     <Label text="IES FRANCISCO DE QUEVEDO  ·  CURSO 2026–2027" styleClass="login-center-chip" StackPane.alignment="TOP_RIGHT">
         <StackPane.margin><Insets top="36" right="48"/></StackPane.margin>
     </Label>
-    <VBox styleClass="login-card" spacing="12" prefWidth="500" maxWidth="500" prefHeight="500" maxHeight="500" alignment="CENTER_LEFT"
+    <VBox styleClass="login-card" spacing="8" prefWidth="500" maxWidth="500" prefHeight="540" maxHeight="540" alignment="CENTER_LEFT"
           StackPane.alignment="CENTER">
         <padding><Insets top="36" right="36" bottom="30" left="36"/></padding>
+        <StackPane fx:id="loginLockTile" styleClass="login-lock-icon"/>
         <Label text="ACCESO DEL PERSONAL" styleClass="section-label"/>
         <Label text="Inicia sesión" styleClass="login-title"/>
         <Label text="Gestiona los equipos, préstamos e incidencias del instituto." styleClass="muted" wrapText="true"/>
         <Label text="Usuario" styleClass="field-label"/>
-        <TextField fx:id="usuario" promptText="Nombre de usuario" onAction="#iniciarSesion"/>
+        <HBox fx:id="userBox" spacing="8" styleClass="login-field-box">
+            <TextField fx:id="usuario" promptText="Nombre de usuario" HBox.hgrow="ALWAYS" onAction="#iniciarSesion"/>
+        </HBox>
         <Label fx:id="errorUsuario" styleClass="field-error"/>
         <Label text="Contraseña" styleClass="field-label"/>
-        <HBox fx:id="passwordBox" spacing="0" styleClass="password-box">
+        <HBox fx:id="passwordBox" spacing="8" styleClass="password-box,login-field-box">
             <PasswordField fx:id="password" promptText="Contraseña" HBox.hgrow="ALWAYS" onAction="#iniciarSesion"/>
             <TextField fx:id="passwordVisible" HBox.hgrow="ALWAYS" promptText="Contraseña" onAction="#iniciarSesion"/>
             <Button fx:id="eye" text="Ver" onAction="#mostrarOcultar" styleClass="eye-button"/>
         </HBox>
         <Label fx:id="errorPassword" styleClass="field-error"/>
         <Label fx:id="errorGeneral" styleClass="login-error" wrapText="true"/>
-        <Button text="Iniciar sesión →" onAction="#iniciarSesion" styleClass="btn-primary,login-button" maxWidth="Infinity"/>
-        <Label text="Escudo  Uso interno del centro educativo" styleClass="login-footnote"/>
+        <Button fx:id="loginButton" text="Iniciar sesión" onAction="#iniciarSesion" styleClass="btn-primary,login-button" maxWidth="Infinity"/>
+        <HBox fx:id="loginFootnote" spacing="6" alignment="CENTER" maxWidth="Infinity" styleClass="login-footnote">
+            <VBox.margin><Insets top="12"/></VBox.margin>
+            <Label text="Uso interno del centro educativo" styleClass="login-footnote-text"/>
+        </HBox>
     </VBox>
     <Label text="IES Francisco de Quevedo / Coordinación TIC" styleClass="login-footer" StackPane.alignment="BOTTOM_LEFT">
         <StackPane.margin><Insets left="48" bottom="28"/></StackPane.margin>

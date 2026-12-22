@@ -13,15 +13,25 @@
 .login-title,.screen-title{-fx-font-size:32;-fx-font-weight:bold;}
 .section-label{-fx-font-size:11;-fx-font-weight:bold;-fx-text-fill:-tb-primary;-fx-letter-spacing:1;}
 .field-label{-fx-font-size:13;-fx-font-weight:bold;}
+.material-symbol{-fx-font-family:"Material Symbols Rounded";-fx-font-size:20;-fx-font-weight:normal;-fx-text-fill:-tb-text;}
+.material-symbol-small{-fx-font-size:18;}
 .text-field,.password-field,.combo-box,.date-picker{-fx-background-color:-tb-surface;-fx-border-color:-tb-outline;-fx-border-radius:10;-fx-background-radius:10;-fx-padding:8;}
-.login-page .password-box{-fx-border-color:-tb-outline;-fx-border-width:1;-fx-border-radius:10;-fx-background-color:-tb-surface;-fx-background-radius:10;-fx-alignment:CENTER_LEFT;}
+.login-page .login-field-box{-fx-border-color:-tb-outline;-fx-border-width:1;-fx-border-radius:10;-fx-background-color:-tb-surface;-fx-background-radius:10;-fx-alignment:CENTER_LEFT;-fx-padding:0 8;}
+.login-page .login-field-box.focused{-fx-border-color:-tb-primary;}
 .login-page .text-field,.login-page .password-field{-fx-border-radius:10;-fx-background-radius:10;}
-.password-box .text-field,.password-box .password-field{-fx-border-width:0;}
+.login-field-box .text-field,.login-field-box .password-field{-fx-border-width:0;-fx-background-color:transparent;}
+.login-field-box .material-symbol{-fx-text-fill:-tb-text-muted;}
 .eye-button{-fx-background-color:transparent;-fx-text-fill:-tb-primary;-fx-alignment:CENTER;-fx-padding:8 12;}
-.field-error,.login-error{-fx-text-fill:-tb-error;-fx-font-size:12;}
+.login-lock-icon{-fx-background-color:-tb-primary-container;-fx-background-radius:12;-fx-min-width:44;-fx-pref-width:44;-fx-max-width:44;-fx-min-height:44;-fx-pref-height:44;-fx-max-height:44;}
+.login-lock-icon .material-symbol{-fx-font-size:24;-fx-text-fill:-tb-primary;}
+.login-footnote-text{-fx-text-fill:-tb-text-muted;-fx-font-size:12;}
+.login-error{-fx-text-fill:-tb-error;-fx-font-size:12;}
+.login-error .material-symbol{-fx-text-fill:-tb-error;}
+.field-error{-fx-text-fill:-tb-error;-fx-font-size:12;}
 .field-success{-fx-text-fill:-tb-success;-fx-font-size:12;}
 .login-button{-fx-pref-height:48;}
-.login-footnote,.login-footer{-fx-text-fill:-tb-text-muted;-fx-font-size:12;}
+.login-footnote{-fx-alignment:CENTER;}
+.login-footer{-fx-text-fill:-tb-text-muted;-fx-font-size:12;}
 .btn-primary{-fx-background-color:-tb-primary;-fx-text-fill:white;-fx-background-radius:30;-fx-padding:10 18;-fx-font-weight:bold;}
 .btn-primary:hover{-fx-background-color:#17378f;}
 .app-shell{-fx-background-color:-tb-background;}
@@ -33,10 +43,12 @@
 .center-name{-fx-font-weight:bold;}
 .nav-item{-fx-background-color:transparent;-fx-alignment:CENTER_LEFT;-fx-padding:12 14;-fx-background-radius:10;-fx-font-size:14;}
 .nav-item.active{-fx-background-color:-tb-primary-container;-fx-text-fill:-tb-primary;-fx-font-weight:bold;}
+.nav-active-dot{-fx-font-size:8;-fx-text-fill:-tb-primary;}
 .account{-fx-font-size:12;-fx-padding:8;-fx-text-fill:-tb-text-muted;}
 .topbar{-fx-background-color:-tb-surface;-fx-border-color:-tb-outline;-fx-border-width:0 0 1 0;-fx-alignment:CENTER_LEFT;-fx-pref-height:68;-fx-min-height:68;-fx-max-height:68;}
 .breadcrumb{-fx-background-color:transparent;-fx-text-fill:-tb-text-muted;}
 .top-center{-fx-text-fill:-tb-text-muted;}
+.top-center .material-symbol{-fx-text-fill:-tb-text-muted;}
 .work-area{-fx-background-color:-tb-background;}
 .page{-fx-background-color:-tb-background;}
 .screen-description{-fx-font-size:14;-fx-text-fill:-tb-text-muted;}
@@ -53,12 +65,32 @@
 .filter-chip{-fx-background-color:-tb-surface;-fx-text-fill:-tb-text-muted;-fx-border-color:transparent;-fx-border-width:0;-fx-border-radius:16;-fx-background-radius:16;-fx-padding:7 12;-fx-font-weight:bold;}
 .filter-chip-selected{-fx-background-color:-tb-primary-container;-fx-text-fill:-tb-primary;-fx-border-color:-tb-primary;-fx-border-width:2;}
 .filter-chip-status-selected{-fx-border-color:-tb-primary;-fx-border-width:2;}
+.filter-chip-selected .material-symbol,.filter-chip-status-selected .material-symbol{-fx-font-size:14;-fx-text-fill:-tb-primary;}
 .status-badge{-fx-padding:4 10;-fx-font-weight:bold;-fx-background-radius:12;-fx-border-radius:12;-fx-border-width:0;}
+.status-dot,.profile-dot{-fx-font-size:7;}
 .status-available{-fx-background-color:#DFF4E8;-fx-text-fill:#146343;-fx-border-color:#146343;}
+.status-available-dot,.profile-teacher-dot{-fx-text-fill:#146343;}
 .status-loaned{-fx-background-color:#E1EBFF;-fx-text-fill:#1E40AF;-fx-border-color:#1E40AF;}
+.status-loaned-dot{-fx-text-fill:#1E40AF;}
 .status-broken{-fx-background-color:#FFE8E5;-fx-text-fill:#9C2925;-fx-border-color:#9C2925;}
+.status-broken-dot{-fx-text-fill:#9C2925;}
 .status-retired{-fx-background-color:#EDF0F5;-fx-text-fill:#46546C;-fx-border-color:#46546C;}
+.status-retired-dot{-fx-text-fill:#46546C;}
 .search{-fx-pref-width:360;}
+.search-field .loan-search{-fx-pref-width:300;}
+.search-field{-fx-background-color:-tb-surface;-fx-border-color:-tb-outline;-fx-border-width:1;-fx-border-radius:10;-fx-background-radius:10;-fx-padding:0 10;-fx-alignment:CENTER_LEFT;}
+.search-field.focused{-fx-border-color:-tb-primary;}
+.search-field .search{-fx-background-color:transparent;-fx-border-color:transparent;-fx-border-width:0;-fx-padding:8 0;}
+.search-field .material-symbol{-fx-font-size:18;-fx-text-fill:-tb-text-muted;}
+.loan-active-filter{-fx-background-color:-tb-primary-container;-fx-background-radius:20;-fx-padding:9 14;-fx-text-fill:-tb-primary;-fx-font-weight:bold;-fx-cursor:hand;}
+.loan-active-filter:hover{-fx-background-color:#D7E5FF;}
+.loan-active-filter > .box{-fx-background-color:-tb-surface;-fx-border-color:-tb-primary;-fx-border-radius:4;-fx-background-radius:4;}
+.loan-active-filter:selected > .box{-fx-background-color:-tb-primary;}
+.loan-active-filter:selected > .box > .mark{-fx-background-color:white;}
+.date-picker > .arrow-button{-fx-background-color:transparent;-fx-background-radius:8;-fx-padding:6;}
+.date-picker > .arrow-button:hover{-fx-background-color:-tb-primary-container;}
+.date-picker .calendar-symbol-outline{-fx-fill:transparent;-fx-stroke:-tb-primary;-fx-stroke-width:1.8;-fx-stroke-line-cap:round;-fx-stroke-line-join:round;}
+.date-picker .calendar-symbol-dot{-fx-fill:-tb-primary;}
 .data-table{-fx-background-color:-tb-surface;-fx-border-color:-tb-outline;-fx-border-radius:12;-fx-background-radius:12;}
 .data-table .column-header-background{-fx-background-color:#F1F5FD;-fx-background-radius:12 12 0 0;}
 .data-table .column-header,.data-table .filler{-fx-background-color:transparent;-fx-size:52px;-fx-border-color:transparent transparent -tb-outline transparent;-fx-border-width:0 0 1 0;}
@@ -71,9 +103,15 @@
 .data-table .table-row-cell:selected .table-cell{-fx-text-fill:-tb-text;}
 .table-header{-fx-alignment:CENTER_LEFT;-fx-padding:4 4 10;}
 .icon-button{-fx-background-radius:10;-fx-background-color:-tb-primary-container;-fx-text-fill:-tb-primary;-fx-min-width:34;-fx-pref-width:34;-fx-min-height:34;-fx-pref-height:34;-fx-padding:0;}
+.nav-item .material-symbol{-fx-text-fill:-tb-text-muted;}
+.nav-item.active .material-symbol,.icon-button .material-symbol,.btn-secondary .material-symbol,.btn-return .material-symbol,.eye-button .material-symbol{-fx-text-fill:-tb-primary;}
+.btn-primary .material-symbol{-fx-text-fill:white;}
+.incident-action-button .material-symbol{-fx-text-fill:#1E40AF;}
 .profile-badge{-fx-padding:4 10;-fx-background-radius:12;-fx-font-weight:bold;}
 .profile-teacher{-fx-background-color:#F3E8FF;-fx-text-fill:#6B21A8;}
+.profile-teacher-dot{-fx-text-fill:#6B21A8;}
 .profile-student{-fx-background-color:#FFF1DB;-fx-text-fill:#854D0E;}
+.profile-student-dot{-fx-text-fill:#854D0E;}
 .profile-filter-teacher{-fx-text-fill:#6B21A8;}
 .profile-filter-teacher:selected{-fx-background-color:#F3E8FF;-fx-text-fill:#6B21A8;}
 .profile-filter-student{-fx-text-fill:#854D0E;}
@@ -85,6 +123,8 @@
 .report-tabs .tab{-fx-background-color:transparent;-fx-background-radius:18;-fx-padding:8 14;}
 .report-tabs .tab:selected{-fx-background-color:-tb-primary-container;}
 .report-tabs .tab:selected .tab-label{-fx-text-fill:-tb-primary;-fx-font-weight:bold;}
+.report-tabs .tab .material-symbol{-fx-font-size:18;-fx-text-fill:-tb-text-muted;}
+.report-tabs .tab:selected .material-symbol{-fx-text-fill:-tb-primary;}
 .report-tabs > .tab-content-area{-fx-background-color:transparent;-fx-padding:12 0 0 0;}
 .report-tabs-bar{-fx-background-color:-tb-surface;-fx-background-radius:12;-fx-border-color:-tb-outline;-fx-border-radius:12;-fx-padding:8 12;}
 .report-tab-button{-fx-background-color:transparent;-fx-background-radius:18;-fx-text-fill:-tb-text-muted;-fx-padding:8 14;-fx-font-weight:bold;}
