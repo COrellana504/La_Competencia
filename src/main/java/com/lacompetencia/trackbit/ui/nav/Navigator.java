@@ -44,7 +44,8 @@ public final class Navigator {
         Label logo=new Label("Aula TIC");logo.getStyleClass().add("sidebar-logo");
         Label sub=new Label("GESTIÓN DE INVENTARIO");sub.getStyleClass().add("sidebar-subtitle");
         VBox center=new VBox(2);center.getStyleClass().add("center-card");center.setPadding(new Insets(12));
-        center.getChildren().addAll(new Label(Config.CENTRO),new Label(Config.CURSO));
+        Label centerTitle=new Label(Config.CENTRO);centerTitle.getStyleClass().add("center-name");
+        center.getChildren().addAll(centerTitle,new Label(Config.CURSO));
         Label area=new Label("ÁREA DE GESTIÓN");area.getStyleClass().add("sidebar-section");
         sidebar.getChildren().addAll(logo,sub,center,area);
         addNav(sidebar,"Inventario",Screen.INVENTARIO,screen);

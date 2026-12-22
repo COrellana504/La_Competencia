@@ -1,5 +1,6 @@
 package com.lacompetencia.trackbit.ui.controller;
 
+import com.lacompetencia.trackbit.Config;
 import com.lacompetencia.trackbit.model.*;
 import com.lacompetencia.trackbit.service.*;
 import com.lacompetencia.trackbit.ui.nav.Navigator;
@@ -10,8 +11,10 @@ import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
+import javafx.util.StringConverter;
 
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 import java.util.List;
 
@@ -100,16 +103,36 @@ public final class ScreenFactory {
                 new Kpi("Personal docente",String.valueOf(personas.stream().filter(p->p.perfil().equals("Profesor")).count()),"Profesor"),
                 new Kpi("Estudiantes",String.valueOf(personas.stream().filter(p->p.perfil().equals("Alumno")).count()),"Alumno")));
         TextField buscar=new TextField();buscar.setPromptText("Buscar por nombre o correo");buscar.getStyleClass().add("search");
-        ComboBox<String> pestaña=new ComboBox<>(FXCollections.observableArrayList("Todos","Profesores","Alumnos"));pestaña.setValue("Todos");
-        HBox filtros=new HBox(12,pestaña,buscar);filtros.getStyleClass().add("filters");page.getChildren().add(filtros);
+        String[] perfilSeleccionado={"Todos"};ToggleGroup grupoPestanas=new ToggleGroup();
+        ToggleButton todos=new ToggleButton("Todos");ToggleButton profesores=new ToggleButton("Profesores");
+        ToggleButton alumnos=new ToggleButton("Alumnos");
+        for(ToggleButton pestaña:List.of(todos,profesores,alumnos)){
+            pestaña.setToggleGroup(grupoPestanas);pestaña.getStyleClass().add("report-tab-button");
+        }
+        profesores.getStyleClass().add("profile-filter-teacher");
+        alumnos.getStyleClass().add("profile-filter-student");
+        todos.setSelected(true);
+        HBox opcionesPerfil=new HBox(4,todos,profesores,alumnos);
+        HBox pestañas=new HBox(12,opcionesPerfil,buscar);pestañas.getStyleClass().add("report-tabs-bar");
+        HBox.setHgrow(buscar,Priority.ALWAYS);buscar.setMaxWidth(Double.MAX_VALUE);page.getChildren().add(pestañas);
         TableView<Arrendatario> table=new TableView<>();table.getStyleClass().add("data-table");table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         TableColumn<Arrendatario,String> nombre=emphasizedColumn("Nombre",Arrendatario::nombre);TableColumn<Arrendatario,String> correo=column("Correo institucional",Arrendatario::correo);
         TableColumn<Arrendatario,String> perfil=column("Perfil",Arrendatario::perfil);TableColumn<Arrendatario,String> detalle=column("Departamento / Grupo",Arrendatario::detalle);TableColumn<Arrendatario,String> accion=column("Acción",p->"→");
+        perfil.setCellFactory(col->new TableCell<>(){
+            @Override protected void updateItem(String valor,boolean empty){
+                super.updateItem(valor,empty);setText(null);setGraphic(null);
+                if(empty||valor==null)return;
+                setGraphic(profileLabel(valor));
+            }
+        });
         table.getColumns().setAll(nombre,correo,perfil,detalle,accion);var data=FXCollections.observableArrayList(personas);table.setItems(data);
-        accion.setCellFactory(c->new TableCell<>(){protected void updateItem(String s,boolean empty){super.updateItem(s,empty);if(empty)setGraphic(null);else{Button b=new Button("→");b.setOnAction(e->dialogUsuario(getTableView().getItems().get(getIndex()),service));setGraphic(b);}}});
-        Runnable filtro=()->data.setAll(personas.stream().filter(p->(pestaña.getValue().equals("Todos")||(pestaña.getValue().equals("Profesores")&&p.perfil().equals("Profesor"))||(pestaña.getValue().equals("Alumnos")&&p.perfil().equals("Alumno")))
+        accion.setCellFactory(c->new TableCell<>(){protected void updateItem(String s,boolean empty){super.updateItem(s,empty);if(empty)setGraphic(null);else{Button b=new Button("→");b.getStyleClass().add("icon-button");b.setOnAction(e->dialogUsuario(getTableView().getItems().get(getIndex()),service));setGraphic(b);}}});
+        Runnable filtro=()->data.setAll(personas.stream().filter(p->(perfilSeleccionado[0].equals("Todos")||(perfilSeleccionado[0].equals("Profesores")&&p.perfil().equals("Profesor"))||(perfilSeleccionado[0].equals("Alumnos")&&p.perfil().equals("Alumno")))
                 &&(buscar.getText().isBlank()||p.nombre().toLowerCase().contains(buscar.getText().toLowerCase())||p.correo().toLowerCase().contains(buscar.getText().toLowerCase()))).toList());
-        buscar.textProperty().addListener((o,a,b)->filtro.run());pestaña.setOnAction(e->filtro.run());
+        buscar.textProperty().addListener((o,a,b)->filtro.run());
+        todos.setOnAction(e->{perfilSeleccionado[0]="Todos";filtro.run();});
+        profesores.setOnAction(e->{perfilSeleccionado[0]="Profesores";filtro.run();});
+        alumnos.setOnAction(e->{perfilSeleccionado[0]="Alumnos";filtro.run();});
         page.getChildren().add(cardTable("Directorio de usuarios",personas.size()+" personas",table));return page;
     }
 
@@ -145,8 +168,9 @@ public final class ScreenFactory {
         PrestamoService service=new PrestamoService();VBox page=page("GESTIÓN DEL CENTRO / 04","Préstamos","Registra entregas y devoluciones de portátiles y tablets del centro.");
         var activos=service.activos();long vencidos=activos.stream().filter(p->p.limite().compareTo(LocalDate.now().toString())<0&&p.devolucion()==null).count();
         page.getChildren().add(kpis(new Kpi("Préstamos activos",String.valueOf(activos.size()),"Activos"),new Kpi("Devoluciones hoy",String.valueOf(activos.stream().filter(p->p.limite().equals(LocalDate.now().toString())).count()),LocalDate.now().toString()),new Kpi("Fuera de plazo",String.valueOf(vencidos),"Vencido")));
-        HBox zones=new HBox(24);zones.setPrefHeight(520);VBox left=new VBox(12);left.setPrefWidth(728);VBox right=new VBox(12);right.setPrefWidth(376);
-        TextField buscar=new TextField();buscar.setPromptText("Buscar por usuario o equipo");buscar.getStyleClass().add("search");CheckBox solo=new CheckBox("Solo activos");solo.setSelected(true);
+        HBox zones=new HBox(24);zones.setPrefHeight(520);VBox left=new VBox(12);left.setPrefWidth(728);left.setMinWidth(0);left.setMaxWidth(Double.MAX_VALUE);
+        VBox right=new VBox(12);right.setMinWidth(376);right.setPrefWidth(376);right.setMaxWidth(376);HBox.setHgrow(left,Priority.ALWAYS);
+        TextField buscar=new TextField();buscar.setPromptText("Buscar por usuario o equipo");buscar.getStyleClass().add("search");ToggleButton solo=new ToggleButton("Solo activos");solo.setSelected(true);solo.getStyleClass().add("btn-primary");
         TableView<Prestamo> table=new TableView<>();table.getStyleClass().add("data-table");table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         TableColumn<Prestamo,String> codigo=codeColumn("Código",Prestamo::codigo);
         TableColumn<Prestamo,String> usuario=column("Usuario",Prestamo::usuario);
@@ -227,10 +251,154 @@ public final class ScreenFactory {
 
     private static Node informes(){
         VBox page=page("GESTIÓN DEL CENTRO / 06","Informes","Prepara listados del centro para archivo, seguimiento o impresión.");
-        HBox actions=new HBox(12);Button imprimir=new Button("Imprimir");Button pdf=new Button("Exportar PDF");imprimir.setOnAction(e->new Alert(Alert.AlertType.INFORMATION,"Disponible en la próxima versión").show());pdf.setOnAction(e->new Alert(Alert.AlertType.INFORMATION,"Disponible en la próxima versión").show());actions.getChildren().addAll(imprimir,pdf);pageHeader(page,actions);
-        TabPane tabs=new TabPane();Tab inventario=new Tab("Inventario Completo");inventario.setClosable(false);inventario.setContent(new Label("Vista preliminar · Inventario completo"));
-        Tab prestamos=new Tab("Préstamos Activos");prestamos.setClosable(false);TableView<String> muestra=new TableView<>();muestra.getColumns().setAll(emphasizedColumn("Usuario",row->reportField(row,0)),columnString("Departamento",1),codeColumn("Equipo",row->reportField(row,2)),columnString("Devolución",3));muestra.setItems(FXCollections.observableArrayList("Ana López|Matemáticas|EQ-003|7 días","Javier Ruiz|Tecnología|EQ-010|Hoy","Sofía Gómez|4.º ESO B|EQ-020|Próxima semana"));prestamos.setContent(muestra);
-        Tab averias=new Tab("Averías");averias.setClosable(false);averias.setContent(new Label("Vista preliminar · Averías"));tabs.getTabs().addAll(inventario,prestamos,averias);page.getChildren().add(tabs);return page;
+        HBox actions=new HBox(12);Button imprimir=new Button("Imprimir");Button pdf=new Button("Exportar PDF");
+        imprimir.getStyleClass().add("btn-secondary");pdf.getStyleClass().add("btn-primary");
+        imprimir.setOnAction(e->avisoProximaVersion());pdf.setOnAction(e->avisoProximaVersion());
+        actions.getChildren().addAll(imprimir,pdf);pageHeader(page,actions);
+
+        var equipos=new InventarioService().listar();
+        var prestamos=new PrestamoService().activos();
+        var incidencias=new IncidenciaService().listar();
+        Tab inventario=reportTab("Inventario Completo",tablaInformeInventario(equipos),panelInventario());
+        Tab prestamosActivos=reportTab("Préstamos Activos",tablaInformePrestamos(prestamos),panelPrestamos());
+        Tab averias=reportTab("Averías",tablaInformeIncidencias(incidencias),panelAverias());
+        TabPane tabs=new TabPane(inventario,prestamosActivos,averias);tabs.getStyleClass().add("report-tabs");
+        VBox.setVgrow(tabs,Priority.ALWAYS);page.getChildren().add(tabs);return page;
+    }
+
+    private static Tab reportTab(String nombre,TableView<?> tabla,Node filtros){
+        Tab tab=new Tab(nombre);tab.setClosable(false);
+        VBox preview=previewInforme(nombre,tabla);
+        HBox content=new HBox(20,preview,filtros);content.getStyleClass().add("report-workspace");
+        HBox.setHgrow(preview,Priority.ALWAYS);tab.setContent(content);
+        return tab;
+    }
+
+    private static VBox previewInforme(String titulo,TableView<?> tabla){
+        VBox preview=new VBox(16);preview.getStyleClass().addAll("card","report-preview-card");
+        Label eyebrow=new Label("VISTA PREVIA · "+Config.CENTRO);eyebrow.getStyleClass().add("report-eyebrow");
+        Label heading=new Label(titulo);heading.getStyleClass().add("report-title");
+        Label fecha=new Label(LocalDate.now().format(DateTimeFormatter.ofPattern("d MMM yyyy",Locale.forLanguageTag("es-ES"))));
+        fecha.getStyleClass().add("report-date");
+        VBox title=new VBox(4,eyebrow,heading);
+        HBox header=new HBox(title,new Region(),fecha);header.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(header.getChildren().get(1),Priority.ALWAYS);
+        Label pagina=new Label("Vista preliminar · Página 1");pagina.getStyleClass().add("report-footer-label");
+        Label filas=new Label(tabla.getItems().size()+" filas de muestra");filas.getStyleClass().add("report-sample-count");
+        HBox footer=new HBox(pagina,new Region(),filas);footer.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(footer.getChildren().get(1),Priority.ALWAYS);footer.getStyleClass().add("report-footer");
+        Label nota=new Label("El PDF y la impresión incluyen todos los resultados del filtro activo.");
+        nota.getStyleClass().add("report-note");
+        preview.getChildren().addAll(header,tabla,footer,nota);VBox.setVgrow(tabla,Priority.ALWAYS);
+        return preview;
+    }
+
+    private static TableView<Equipo> tablaInformeInventario(List<Equipo> equipos){
+        TableView<Equipo> tabla=tablaInforme();
+        tabla.getColumns().setAll(codeColumn("Código",Equipo::codigo),
+                emphasizedColumn("Equipo",e->e.marca()+" "+e.modelo()),column("Tipo",Equipo::tipo),
+                column("Ubicación",Equipo::ubicacion),statusColumn("Estado",Equipo::estado));
+        tabla.setItems(FXCollections.observableArrayList(equipos.stream().limit(3).toList()));
+        return tabla;
+    }
+
+    private static TableView<Prestamo> tablaInformePrestamos(List<Prestamo> prestamos){
+        TableView<Prestamo> tabla=tablaInforme();
+        tabla.getColumns().setAll(emphasizedColumn("Usuario",Prestamo::usuario),
+                column("Departamento",Prestamo::perfil),
+                column("Equipo",p->p.equipo()+" · "+p.modelo()),
+                column("Devolución",p->fechaVista(p.limite())));
+        tabla.setItems(FXCollections.observableArrayList(prestamos.stream().limit(3).toList()));
+        return tabla;
+    }
+
+    private static TableView<Incidencia> tablaInformeIncidencias(List<Incidencia> incidencias){
+        TableView<Incidencia> tabla=tablaInforme();
+        tabla.getColumns().setAll(codeColumn("Código",Incidencia::codigo),
+                emphasizedColumn("Avería y equipo",i->i.descripcion()+" · "+i.equipo()),
+                column("Ubicación",Incidencia::ubicacion),column("Fecha de alta",i->fechaVista(i.fechaApertura())),
+                statusColumn("Estado",Incidencia::estado));
+        tabla.setItems(FXCollections.observableArrayList(incidencias.stream().limit(3).toList()));
+        return tabla;
+    }
+
+    private static <T> TableView<T> tablaInforme(){
+        TableView<T> tabla=new TableView<>();tabla.getStyleClass().addAll("data-table","report-table");
+        tabla.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        tabla.setPlaceholder(new Label("No hay datos para mostrar."));
+        return tabla;
+    }
+
+    private static VBox panelInventario(){
+        Label detalle=new Label("Este informe muestra el inventario completo del centro.");
+        detalle.getStyleClass().add("report-info");
+        return panelFiltros(detalle);
+    }
+
+    private static VBox panelPrestamos(){
+        ComboBox<String> colectivo=new ComboBox<>(FXCollections.observableArrayList("Todos","Profesores","Alumnos"));
+        colectivo.setValue("Todos");
+        ComboBox<String> departamento=new ComboBox<>(FXCollections.observableArrayList(
+                "Todos","Matemáticas","Tecnología","Lengua y Literatura","Inglés","Informática"));
+        departamento.setValue("Todos");departamento.setDisable(true);
+        var grupos=FXCollections.<String>observableArrayList("Todos");
+        for(String curso:List.of("1.º ESO","2.º ESO","3.º ESO","4.º ESO","1.º Bachillerato","2.º Bachillerato"))
+            for(String grupo:List.of("A","B","C"))grupos.add(curso+" "+grupo);
+        ComboBox<String> grupo=new ComboBox<>(grupos);grupo.setValue("Todos");grupo.setDisable(true);
+        colectivo.valueProperty().addListener((o,anterior,valor)->{
+            departamento.setDisable(!"Profesores".equals(valor));
+            grupo.setDisable(!"Alumnos".equals(valor));
+        });
+        return panelFiltros(campoInforme("Colectivo",colectivo),
+                campoInforme("Departamento · Profesores",departamento),
+                campoInforme("Grupo · Alumnos",grupo),botonAplicarFiltros());
+    }
+
+    private static VBox panelAverias(){
+        ComboBox<String> estado=new ComboBox<>(FXCollections.observableArrayList("Activas","Históricas"));
+        estado.setValue("Activas");
+        DatePicker desde=selectorFecha("Desde");
+        DatePicker hasta=selectorFecha("Hasta");
+        return panelFiltros(campoInforme("Estado",estado),campoInforme("Desde",desde),
+                campoInforme("Hasta",hasta),botonAplicarFiltros());
+    }
+
+    private static VBox panelFiltros(Node... controles){
+        VBox panel=new VBox(16);panel.getStyleClass().addAll("card","report-filter-card");
+        Label titulo=new Label("Filtros del informe");titulo.getStyleClass().add("report-filter-title");
+        panel.getChildren().add(titulo);panel.getChildren().addAll(controles);
+        return panel;
+    }
+
+    private static VBox campoInforme(String etiqueta,Control control){
+        Label label=new Label(etiqueta);label.getStyleClass().add("report-field-label");
+        control.getStyleClass().add("report-filter-control");control.setMaxWidth(Double.MAX_VALUE);
+        return new VBox(6,label,control);
+    }
+
+    private static Button botonAplicarFiltros(){
+        Button aplicar=new Button("Aplicar filtros");aplicar.getStyleClass().add("btn-primary");
+        aplicar.setMaxWidth(Double.MAX_VALUE);aplicar.setOnAction(e->avisoProximaVersion());
+        return aplicar;
+    }
+
+    private static void avisoProximaVersion(){
+        new Alert(Alert.AlertType.INFORMATION,"Disponible en la próxima versión").show();
+    }
+
+    private static DatePicker selectorFecha(String prompt){
+        DatePicker picker=new DatePicker();picker.setPromptText(prompt);
+        DateTimeFormatter formato=DateTimeFormatter.ofPattern("dd/MM/yyyy");
+        picker.setConverter(new StringConverter<>(){
+            @Override public String toString(LocalDate fecha){return fecha==null?"":formato.format(fecha);}
+            @Override public LocalDate fromString(String texto){return texto==null||texto.isBlank()?null:LocalDate.parse(texto,formato);}
+        });
+        return picker;
+    }
+
+    private static String fechaVista(String fecha){
+        if(fecha==null||fecha.isBlank())return "—";
+        return LocalDate.parse(fecha).format(DateTimeFormatter.ofPattern("d MMM yyyy",Locale.forLanguageTag("es-ES")));
     }
 
     private static VBox page(String etiqueta,String titulo,String descripcion){
@@ -243,7 +411,9 @@ public final class ScreenFactory {
             VBox card=new VBox(8);card.getStyleClass().add("kpi-card");card.setPrefWidth(220);
             Label title=new Label(k.title());title.getStyleClass().add("kpi-title");
             Label value=new Label(k.value());value.getStyleClass().add("kpi-value");
-            Label support=statusLabel(k.support());support.getStyleClass().add("kpi-support");
+            Label support=k.support().equals("Profesor")||k.support().equals("Alumno")
+                    ?profileLabel(k.support()):statusLabel(k.support());
+            support.getStyleClass().add("kpi-support");
             Region spacer=new Region();HBox.setHgrow(spacer,Priority.ALWAYS);
             HBox summary=new HBox(8,value,spacer,support);summary.setAlignment(Pos.CENTER_LEFT);
             card.getChildren().addAll(title,summary);box.getChildren().add(card);
@@ -290,6 +460,12 @@ public final class ScreenFactory {
         if(!style.isEmpty())label.getStyleClass().addAll("status-badge",style);
         return label;
     }
+    private static Label profileLabel(String profile){
+        Label label=new Label(profile);label.getStyleClass().add("profile-badge");
+        if(profile.equals("Profesor"))label.getStyleClass().add("profile-teacher");
+        else if(profile.equals("Alumno"))label.getStyleClass().add("profile-student");
+        return label;
+    }
     private static String statusStyle(String status){
         return switch(status){
             case "Disponible","Cerrada"->"status-available";
@@ -319,8 +495,6 @@ public final class ScreenFactory {
             }
         });
     }
-    private static TableColumn<String,String> columnString(String title,int index){return column(title,row->reportField(row,index));}
-    private static String reportField(String row,int index){String[] fields=row.split("\\|",-1);return index<fields.length?fields[index]:"";}
     private static void addFilterButtons(HBox row,String[] selected,String[] values,Runnable onChange,boolean estados){
         for(String value:values){
             Button button=new Button(value);button.getStyleClass().add("filter-chip");
