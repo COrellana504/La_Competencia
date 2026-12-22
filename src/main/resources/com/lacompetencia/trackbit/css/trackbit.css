@@ -42,8 +42,9 @@
 .kpi-row{-fx-padding:4 0;}
 .kpi-card,.card{-fx-background-color:-tb-surface;-fx-border-color:-tb-outline;-fx-border-radius:16;-fx-background-radius:16;-fx-effect:dropshadow(gaussian,rgba(15,23,42,0.05),8,0,0,2);}
 .kpi-card{-fx-padding:18;-fx-pref-height:112;}
-.kpi-card Label:nth-of-type(1){-fx-font-size:12;-fx-text-fill:-tb-text-muted;}
-.kpi-card Label:nth-of-type(2){-fx-font-size:30;-fx-font-weight:bold;}
+.kpi-title{-fx-font-size:12;-fx-font-weight:bold;-fx-text-fill:-tb-text-muted;}
+.kpi-value{-fx-font-size:30;-fx-font-weight:bold;}
+.kpi-support{-fx-font-size:13;-fx-text-fill:-tb-text-muted;}
 .filters{-fx-alignment:CENTER_LEFT;-fx-padding:4 0;}
 .filter-panel{-fx-background-color:-tb-surface;-fx-background-radius:12;-fx-border-color:-tb-outline;-fx-border-radius:12;-fx-padding:12;}
 .filter-row{-fx-alignment:CENTER_LEFT;}

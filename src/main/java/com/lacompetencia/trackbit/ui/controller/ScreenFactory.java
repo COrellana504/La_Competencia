@@ -34,11 +34,12 @@ public final class ScreenFactory {
         InventarioService service=new InventarioService();
         VBox page=page("GESTIÓN DEL CENTRO / 02","Inventario","Consulta y mantén el registro de los equipos informáticos del instituto.");
         Button nuevo=new Button("+ Nuevo Equipo");nuevo.getStyleClass().add("btn-primary");nuevo.setOnAction(e->dialogEquipo(null,service,page));pageHeader(page,nuevo);
+        var base=service.listar();
         HBox kpis=kpis(
-                new Kpi("Equipos registrados",String.valueOf(service.listar().size())," tipos"),
-                new Kpi("Listos para usar",String.valueOf(service.listar().stream().filter(e->e.estado().equals("Disponible")).count()),"Disponible"),
-                new Kpi("Fuera del centro",String.valueOf(service.listar().stream().filter(e->e.estado().equals("Prestado")).count()),"Prestado"),
-                new Kpi("Requieren revisión",String.valueOf(service.listar().stream().filter(e->e.estado().equals("Averiado")).count()),"Averiado"));
+                new Kpi("Equipos registrados",String.valueOf(base.size()),base.stream().map(Equipo::tipo).distinct().count()+" tipos"),
+                new Kpi("Listos para usar",String.valueOf(base.stream().filter(e->e.estado().equals("Disponible")).count()),"Disponible"),
+                new Kpi("Fuera del centro",String.valueOf(base.stream().filter(e->e.estado().equals("Prestado")).count()),"Prestado"),
+                new Kpi("Requieren revisión",String.valueOf(base.stream().filter(e->e.estado().equals("Averiado")).count()),"Averiado"));
         page.getChildren().add(kpis);
         TextField buscar=new TextField();buscar.setPromptText("Buscar por código, equipo o ubicación");buscar.getStyleClass().add("search");
         String[] tipoSeleccionado={"Todos"};String[] estadoSeleccionado={"Todos"};
@@ -54,7 +55,6 @@ public final class ScreenFactory {
         TableColumn<Equipo,String> tp=column("Tipo",Equipo::tipo);TableColumn<Equipo,String> ub=column("Ubicación",Equipo::ubicacion);
         TableColumn<Equipo,String> est=statusColumn("Estado",Equipo::estado);TableColumn<Equipo,String> ficha=column("Ficha",e->"Ver ficha");
         table.getColumns().setAll(codigo,equipo,tp,ub,est,ficha);
-        var base=service.listar();
         ObservableList<Equipo> data=FXCollections.observableArrayList(base);table.setItems(data);
         Runnable filter=()->{String q=buscar.getText().toLowerCase(Locale.ROOT);data.setAll(base.stream().filter(e->(tipoSeleccionado[0].equals("Todos")||e.tipo().equals(tipoSeleccionado[0]))
                 &&(estadoSeleccionado[0].equals("Todos")||e.estado().equals(estadoSeleccionado[0]))
@@ -185,7 +185,19 @@ public final class ScreenFactory {
         VBox p=new VBox(16);p.getStyleClass().add("page");p.setPadding(new Insets(28,36,36,36));Label e=new Label(etiqueta);e.getStyleClass().add("section-label");Label t=new Label(titulo);t.getStyleClass().add("screen-title");Label d=new Label(descripcion);d.getStyleClass().add("screen-description");VBox header=new VBox(4,e,t,d);p.getChildren().add(header);return p;
     }
     private static void pageHeader(Pane page,Node action){if(page.getChildren().get(0) instanceof VBox h){HBox row=new HBox();row.setPrefHeight(1);Region r=new Region();HBox.setHgrow(r,Priority.ALWAYS);row.getChildren().addAll(r,action);h.getChildren().add(row);} }
-    private static HBox kpis(Kpi... kpis){HBox box=new HBox(16);box.getStyleClass().add("kpi-row");for(var k:kpis){VBox card=new VBox(6);card.getStyleClass().add("kpi-card");card.setPrefWidth(220);card.getChildren().addAll(new Label(k.title()),new Label(k.value()),statusLabel(k.support()));box.getChildren().add(card);}return box;}
+    private static HBox kpis(Kpi... kpis){
+        HBox box=new HBox(16);box.getStyleClass().add("kpi-row");
+        for(var k:kpis){
+            VBox card=new VBox(8);card.getStyleClass().add("kpi-card");card.setPrefWidth(220);
+            Label title=new Label(k.title());title.getStyleClass().add("kpi-title");
+            Label value=new Label(k.value());value.getStyleClass().add("kpi-value");
+            Label support=statusLabel(k.support());support.getStyleClass().add("kpi-support");
+            Region spacer=new Region();HBox.setHgrow(spacer,Priority.ALWAYS);
+            HBox summary=new HBox(8,value,spacer,support);summary.setAlignment(Pos.CENTER_LEFT);
+            card.getChildren().addAll(title,summary);box.getChildren().add(card);
+        }
+        return box;
+    }
     private static VBox cardTable(String title,String count,TableView<?> table){VBox card=new VBox(8);card.getStyleClass().add("card");card.setPadding(new Insets(16));HBox h=new HBox();h.getStyleClass().add("table-header");Label t=new Label(title);Label c=new Label(count);c.getStyleClass().add("muted");Region r=new Region();HBox.setHgrow(r,Priority.ALWAYS);h.getChildren().addAll(t,r,c);table.setPrefHeight(420);card.getChildren().addAll(h,table);return card;}
     private static <T> TableColumn<T,String> column(String title,java.util.function.Function<T,String> value){TableColumn<T,String> c=new TableColumn<>(title);c.setCellValueFactory(p->new javafx.beans.property.SimpleStringProperty(value.apply(p.getValue())));return c;}
     private static <T> TableColumn<T,String> statusColumn(String title,java.util.function.Function<T,String> value){
@@ -238,16 +250,19 @@ public final class ScreenFactory {
         for(String value:values){
             Button button=new Button(value);button.getStyleClass().add("filter-chip");
             if(estados&&!statusStyle(value).isEmpty())button.getStyleClass().add(statusStyle(value));
-            if(value.equals(selected[0]))button.getStyleClass().add(estados?"filter-chip-status-selected":"filter-chip-selected");
+            if(value.equals(selected[0]))button.getStyleClass().add(selectedFilterStyle(value,estados));
             button.setOnAction(event->{
                 selected[0]=value;
                 row.getChildren().stream().filter(Button.class::isInstance).map(Button.class::cast)
                         .forEach(chip->chip.getStyleClass().removeAll("filter-chip-selected","filter-chip-status-selected"));
-                button.getStyleClass().add(estados?"filter-chip-status-selected":"filter-chip-selected");
+                button.getStyleClass().add(selectedFilterStyle(value,estados));
                 onChange.run();
             });
             row.getChildren().add(button);
         }
+    }
+    private static String selectedFilterStyle(String value,boolean estados){
+        return estados&&!value.equals("Todos")?"filter-chip-status-selected":"filter-chip-selected";
     }
     private static void addForm(GridPane form,int row,String label,Control field){form.add(new Label(label),0,row);form.add(field,1,row);field.setPrefWidth(260);}
     private record Kpi(String title,String value,String support){}
