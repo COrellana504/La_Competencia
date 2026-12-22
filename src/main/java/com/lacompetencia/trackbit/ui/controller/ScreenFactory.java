@@ -2,6 +2,7 @@ package com.lacompetencia.trackbit.ui.controller;
 
 import com.lacompetencia.trackbit.model.*;
 import com.lacompetencia.trackbit.service.*;
+import com.lacompetencia.trackbit.ui.nav.Navigator;
 import com.lacompetencia.trackbit.ui.nav.Screen;
 import javafx.collections.*;
 import javafx.geometry.Insets;
@@ -80,7 +81,7 @@ public final class ScreenFactory {
         dialog.getDialogPane().setContent(form);
         if(baja){form.getChildren().forEach(n->{if(n instanceof TextInputControl c)c.setDisable(true);if(n instanceof ComboBox<?> c)c.setDisable(true);if(n instanceof DatePicker c)c.setDisable(true);});}
         dialog.setResultConverter(bt->{if(bt!=guardar||baja)return null;String fb=fechaBaja.getValue()==null?null:fechaBaja.getValue().toString();return new Equipo(nuevo?0:original.id(),serie.getText(),tipo.getValue(),marca.getText(),modelo.getText(),ubicacion.getText(),estado.getValue(),nuevo?LocalDate.now().toString():original.fechaAlta(),fb,cpu.getText(),ram.getText(),disco.getText());});
-        dialog.showAndWait().ifPresent(e->{try{service.guardar(e);new Alert(Alert.AlertType.INFORMATION,"Equipo guardado").show();}catch(Exception ex){new Alert(Alert.AlertType.ERROR,ex.getMessage()).show();}});
+        dialog.showAndWait().ifPresent(e->{try{service.guardar(e);Navigator.go(Screen.INVENTARIO);new Alert(Alert.AlertType.INFORMATION,"Equipo guardado").show();}catch(Exception ex){new Alert(Alert.AlertType.ERROR,ex.getMessage()).show();}});
     }
 
     private static Node usuarios(){
@@ -118,7 +119,7 @@ public final class ScreenFactory {
         addForm(form,3,"Departamento *",departamento);addForm(form,4,"Curso *",curso);addForm(form,5,"Grupo *",grupo);
         Runnable perfilUi=()->{boolean profesor=perfil.getValue().equals("Profesor");departamento.setDisable(!profesor);curso.setDisable(profesor);grupo.setDisable(profesor);};perfil.setOnAction(e->perfilUi.run());perfilUi.run();
         d.getDialogPane().setContent(form);d.setResultConverter(bt->{if(bt!=ok)return null;String detalle="Profesor".equals(perfil.getValue())?departamento.getValue():curso.getValue()+" "+grupo.getValue();return new Arrendatario(nuevo?0:original.id(),correo.getText(),nombre.getText(),perfil.getValue(),detalle);});
-        d.showAndWait().ifPresent(p->{try{service.guardar(p,"Profesor".equals(p.perfil())?departamento.getValue():null,"Alumno".equals(p.perfil())&&curso.getValue()!=null&&grupo.getValue()!=null?curso.getValue()+" "+grupo.getValue():null,nuevo);new Alert(Alert.AlertType.INFORMATION,"Usuario guardado").show();}catch(Exception ex){new Alert(Alert.AlertType.ERROR,ex.getMessage()).show();}});
+        d.showAndWait().ifPresent(p->{try{service.guardar(p,"Profesor".equals(p.perfil())?departamento.getValue():null,"Alumno".equals(p.perfil())&&curso.getValue()!=null&&grupo.getValue()!=null?curso.getValue()+" "+grupo.getValue():null,nuevo);Navigator.go(Screen.USUARIOS);new Alert(Alert.AlertType.INFORMATION,"Usuario guardado").show();}catch(Exception ex){new Alert(Alert.AlertType.ERROR,ex.getMessage()).show();}});
     }
 
     private static Node prestamos(){
