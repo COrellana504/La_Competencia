@@ -50,7 +50,7 @@ public final class ScreenFactory {
         filters.getChildren().addAll(buscar,tipoRow,estadoRow);
         page.getChildren().add(filters);
         TableView<Equipo> table=new TableView<>();table.getStyleClass().add("data-table");table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
-        TableColumn<Equipo,String> codigo=column("Código",e->e.codigo());TableColumn<Equipo,String> equipo=column("Equipo",e->e.marca()+" "+e.modelo());
+        TableColumn<Equipo,String> codigo=codeColumn("Código",Equipo::codigo);TableColumn<Equipo,String> equipo=emphasizedColumn("Equipo",e->e.marca()+" "+e.modelo());
         TableColumn<Equipo,String> tp=column("Tipo",Equipo::tipo);TableColumn<Equipo,String> ub=column("Ubicación",Equipo::ubicacion);
         TableColumn<Equipo,String> est=statusColumn("Estado",Equipo::estado);TableColumn<Equipo,String> ficha=column("Ficha",e->"Ver ficha");
         table.getColumns().setAll(codigo,equipo,tp,ub,est,ficha);
@@ -103,7 +103,7 @@ public final class ScreenFactory {
         ComboBox<String> pestaña=new ComboBox<>(FXCollections.observableArrayList("Todos","Profesores","Alumnos"));pestaña.setValue("Todos");
         HBox filtros=new HBox(12,pestaña,buscar);filtros.getStyleClass().add("filters");page.getChildren().add(filtros);
         TableView<Arrendatario> table=new TableView<>();table.getStyleClass().add("data-table");table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
-        TableColumn<Arrendatario,String> nombre=column("Nombre",Arrendatario::nombre);TableColumn<Arrendatario,String> correo=column("Correo institucional",Arrendatario::correo);
+        TableColumn<Arrendatario,String> nombre=emphasizedColumn("Nombre",Arrendatario::nombre);TableColumn<Arrendatario,String> correo=column("Correo institucional",Arrendatario::correo);
         TableColumn<Arrendatario,String> perfil=column("Perfil",Arrendatario::perfil);TableColumn<Arrendatario,String> detalle=column("Departamento / Grupo",Arrendatario::detalle);TableColumn<Arrendatario,String> accion=column("Acción",p->"→");
         table.getColumns().setAll(nombre,correo,perfil,detalle,accion);var data=FXCollections.observableArrayList(personas);table.setItems(data);
         accion.setCellFactory(c->new TableCell<>(){protected void updateItem(String s,boolean empty){super.updateItem(s,empty);if(empty)setGraphic(null);else{Button b=new Button("→");b.setOnAction(e->dialogUsuario(getTableView().getItems().get(getIndex()),service));setGraphic(b);}}});
@@ -148,10 +148,7 @@ public final class ScreenFactory {
         HBox zones=new HBox(24);zones.setPrefHeight(520);VBox left=new VBox(12);left.setPrefWidth(728);VBox right=new VBox(12);right.setPrefWidth(376);
         TextField buscar=new TextField();buscar.setPromptText("Buscar por usuario o equipo");buscar.getStyleClass().add("search");CheckBox solo=new CheckBox("Solo activos");solo.setSelected(true);
         TableView<Prestamo> table=new TableView<>();table.getStyleClass().add("data-table");table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
-        TableColumn<Prestamo,String> codigo=column("Código",Prestamo::codigo);
-        codigo.setCellFactory(c->new TableCell<>(){
-            @Override protected void updateItem(String value,boolean empty){super.updateItem(value,empty);setText(empty?null:value);setGraphic(null);if(!empty)getStyleClass().add("loan-code");}
-        });
+        TableColumn<Prestamo,String> codigo=codeColumn("Código",Prestamo::codigo);
         TableColumn<Prestamo,String> usuario=column("Usuario",Prestamo::usuario);
         usuario.setCellFactory(c->new TableCell<>(){
             @Override protected void updateItem(String value,boolean empty){
@@ -171,7 +168,7 @@ public final class ScreenFactory {
                 if(!empty&&getTableRow().getItem()!=null){
                     Prestamo prestamo=getTableRow().getItem();
                     Label codigoEquipo=new Label(prestamo.equipo());codigoEquipo.getStyleClass().add("loan-primary-text");
-                    Label modelo=new Label(prestamo.modelo());modelo.getStyleClass().add("loan-secondary-text");
+                    Label modelo=new Label(prestamo.modelo());modelo.getStyleClass().add("loan-team-name");
                     setGraphic(new VBox(2,codigoEquipo,modelo));
                 }
             }
@@ -193,11 +190,38 @@ public final class ScreenFactory {
 
     private static Node incidencias(){
         IncidenciaService service=new IncidenciaService();VBox page=page("GESTIÓN DEL CENTRO / 05","Incidencias","Consulta las averías del centro, su seguimiento y las soluciones aplicadas.");
+        Button nueva=new Button("+ Nueva incidencia");nueva.getStyleClass().add("btn-primary");
+        nueva.setOnAction(e->new Alert(Alert.AlertType.INFORMATION,"Disponible en la próxima versión").show());
+        pageHeader(page,nueva);
         var base=service.listar();page.getChildren().add(kpis(new Kpi("Pendientes de revisar",String.valueOf(base.stream().filter(i->i.estado().equals("Nueva")).count()),"Nueva"),new Kpi("En reparación",String.valueOf(base.stream().filter(i->i.estado().equals("Siendo Atendida")).count()),"Siendo Atendida"),new Kpi("Resueltas este curso",String.valueOf(base.stream().filter(i->i.estado().equals("Cerrada")).count()),"Cerrada")));
         TextField buscar=new TextField();buscar.setPromptText("Buscar por avería, equipo o código");buscar.getStyleClass().add("search");ComboBox<String> estado=new ComboBox<>(FXCollections.observableArrayList("Todos","Nueva","Siendo Atendida","Cerrada"));colorizeStatusComboBox(estado);estado.setValue("Todos");
         page.getChildren().add(new HBox(12,buscar,estado));
-        TableView<Incidencia> table=new TableView<>();table.getStyleClass().add("data-table");var data=FXCollections.observableArrayList(base);table.setItems(data);
-        table.getColumns().setAll(column("Código",Incidencia::codigo),column("Avería y equipo",i->i.descripcion()+" · "+i.equipo()),column("Ubicación",Incidencia::ubicacion),column("Fecha de alta",Incidencia::fechaApertura),statusColumn("Estado",Incidencia::estado),column("Acción",i->"Siendo Atendida".equals(i.estado())?"Cerrar incidencia":"→"));
+        TableView<Incidencia> table=new TableView<>();table.getStyleClass().add("data-table");table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);var data=FXCollections.observableArrayList(base);table.setItems(data);
+        TableColumn<Incidencia,String> accion=column("Acción",i->"Cerrar incidencia");
+        accion.setCellFactory(col->new TableCell<>(){
+            @Override protected void updateItem(String value,boolean empty){
+                super.updateItem(value,empty);setText(null);setGraphic(null);
+                if(empty||getTableRow().getItem()==null)return;
+                Button cerrar=new Button("Cerrar incidencia");
+                cerrar.getStyleClass().addAll("status-badge","status-loaned","incident-action-button");
+                cerrar.setOnAction(event->new Alert(Alert.AlertType.INFORMATION,
+                        "Disponible en la próxima versión").show());
+                setGraphic(cerrar);
+            }
+        });
+        TableColumn<Incidencia,String> averia=column("Avería y equipo",Incidencia::descripcion);
+        averia.setCellFactory(col->new TableCell<>(){
+            @Override protected void updateItem(String value,boolean empty){
+                super.updateItem(value,empty);setText(null);setGraphic(null);
+                if(empty||getTableRow().getItem()==null)return;
+                Incidencia incidencia=getTableRow().getItem();
+                Label titulo=new Label(incidencia.descripcion());titulo.getStyleClass().add("emphasis-cell");
+                Label equipo=new Label("EQ-"+String.format("%03d",incidencia.idEquipo())+" · "+incidencia.equipo());
+                equipo.getStyleClass().add("loan-secondary-text");
+                setGraphic(new VBox(2,titulo,equipo));
+            }
+        });
+        table.getColumns().setAll(codeColumn("Código",Incidencia::codigo),averia,column("Ubicación",Incidencia::ubicacion),column("Fecha de alta",Incidencia::fechaApertura),statusColumn("Estado",Incidencia::estado),accion);
         page.getChildren().add(cardTable("Registro de averías",base.size()+" abiertas · "+base.stream().filter(i->i.estado().equals("Cerrada")).count()+" cerradas",table));return page;
     }
 
@@ -205,7 +229,7 @@ public final class ScreenFactory {
         VBox page=page("GESTIÓN DEL CENTRO / 06","Informes","Prepara listados del centro para archivo, seguimiento o impresión.");
         HBox actions=new HBox(12);Button imprimir=new Button("Imprimir");Button pdf=new Button("Exportar PDF");imprimir.setOnAction(e->new Alert(Alert.AlertType.INFORMATION,"Disponible en la próxima versión").show());pdf.setOnAction(e->new Alert(Alert.AlertType.INFORMATION,"Disponible en la próxima versión").show());actions.getChildren().addAll(imprimir,pdf);pageHeader(page,actions);
         TabPane tabs=new TabPane();Tab inventario=new Tab("Inventario Completo");inventario.setClosable(false);inventario.setContent(new Label("Vista preliminar · Inventario completo"));
-        Tab prestamos=new Tab("Préstamos Activos");prestamos.setClosable(false);TableView<String> muestra=new TableView<>();muestra.getColumns().setAll(columnString("Usuario"),columnString("Departamento"),columnString("Equipo"),columnString("Devolución"));muestra.setItems(FXCollections.observableArrayList("Ana López|Matemáticas|EQ-003|7 días","Javier Ruiz|Tecnología|EQ-010|Hoy","Sofía Gómez|4.º ESO B|EQ-020|Próxima semana"));prestamos.setContent(muestra);
+        Tab prestamos=new Tab("Préstamos Activos");prestamos.setClosable(false);TableView<String> muestra=new TableView<>();muestra.getColumns().setAll(emphasizedColumn("Usuario",row->reportField(row,0)),columnString("Departamento",1),codeColumn("Equipo",row->reportField(row,2)),columnString("Devolución",3));muestra.setItems(FXCollections.observableArrayList("Ana López|Matemáticas|EQ-003|7 días","Javier Ruiz|Tecnología|EQ-010|Hoy","Sofía Gómez|4.º ESO B|EQ-020|Próxima semana"));prestamos.setContent(muestra);
         Tab averias=new Tab("Averías");averias.setClosable(false);averias.setContent(new Label("Vista preliminar · Averías"));tabs.getTabs().addAll(inventario,prestamos,averias);page.getChildren().add(tabs);return page;
     }
 
@@ -216,6 +240,28 @@ public final class ScreenFactory {
     private static HBox kpis(Kpi... kpis){HBox box=new HBox(16);box.getStyleClass().add("kpi-row");for(var k:kpis){VBox card=new VBox(6);card.getStyleClass().add("kpi-card");card.setPrefWidth(220);card.getChildren().addAll(new Label(k.title()),new Label(k.value()),statusLabel(k.support()));box.getChildren().add(card);}return box;}
     private static VBox cardTable(String title,String count,TableView<?> table){VBox card=new VBox(8);card.getStyleClass().add("card");card.setPadding(new Insets(16));HBox h=new HBox();h.getStyleClass().add("table-header");Label t=new Label(title);Label c=new Label(count);c.getStyleClass().add("muted");Region r=new Region();HBox.setHgrow(r,Priority.ALWAYS);h.getChildren().addAll(t,r,c);table.setPrefHeight(420);card.getChildren().addAll(h,table);return card;}
     private static <T> TableColumn<T,String> column(String title,java.util.function.Function<T,String> value){TableColumn<T,String> c=new TableColumn<>(title);c.setCellValueFactory(p->new javafx.beans.property.SimpleStringProperty(value.apply(p.getValue())));return c;}
+    private static <T> TableColumn<T,String> codeColumn(String title,java.util.function.Function<T,String> value){
+        TableColumn<T,String> c=column(title,value);
+        c.setCellFactory(col->new TableCell<>(){
+            @Override protected void updateItem(String code,boolean empty){
+                super.updateItem(code,empty);setText(empty?null:code);setGraphic(null);
+                getStyleClass().remove("code-cell");
+                if(!empty)getStyleClass().add("code-cell");
+            }
+        });
+        return c;
+    }
+    private static <T> TableColumn<T,String> emphasizedColumn(String title,java.util.function.Function<T,String> value){
+        TableColumn<T,String> c=column(title,value);
+        c.setCellFactory(col->new TableCell<>(){
+            @Override protected void updateItem(String text,boolean empty){
+                super.updateItem(text,empty);setText(empty?null:text);setGraphic(null);
+                getStyleClass().remove("emphasis-cell");
+                if(!empty)getStyleClass().add("emphasis-cell");
+            }
+        });
+        return c;
+    }
     private static <T> TableColumn<T,String> statusColumn(String title,java.util.function.Function<T,String> value){
         TableColumn<T,String> column=column(title,value);
         column.setCellFactory(col->new TableCell<>(){
@@ -261,7 +307,8 @@ public final class ScreenFactory {
             }
         });
     }
-    private static TableColumn<String,String> columnString(String title){TableColumn<String,String> c=new TableColumn<>(title);c.setCellValueFactory(p->new javafx.beans.property.SimpleStringProperty(p.getValue()));return c;}
+    private static TableColumn<String,String> columnString(String title,int index){return column(title,row->reportField(row,index));}
+    private static String reportField(String row,int index){String[] fields=row.split("\\|",-1);return index<fields.length?fields[index]:"";}
     private static void addFilterButtons(HBox row,String[] selected,String[] values,Runnable onChange,boolean estados){
         for(String value:values){
             Button button=new Button(value);button.getStyleClass().add("filter-chip");
