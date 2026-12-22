@@ -12,7 +12,7 @@
     <Label text="IES FRANCISCO DE QUEVEDO  ·  CURSO 2026–2027" styleClass="login-center-chip" StackPane.alignment="TOP_RIGHT">
         <StackPane.margin><Insets top="36" right="48"/></StackPane.margin>
     </Label>
-    <VBox styleClass="login-card" spacing="12" prefWidth="464" maxWidth="464" alignment="CENTER_LEFT"
+    <VBox styleClass="login-card" spacing="12" prefWidth="500" maxWidth="500" prefHeight="500" maxHeight="500" alignment="CENTER_LEFT"
           StackPane.alignment="CENTER">
         <padding><Insets top="36" right="36" bottom="30" left="36"/></padding>
         <Label text="ACCESO DEL PERSONAL" styleClass="section-label"/>
