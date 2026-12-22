@@ -11,7 +11,7 @@ import java.util.List;
 public final class PrestamoDao {
     public List<Prestamo> activos(){
         var prestamos=new ArrayList<Prestamo>();
-        String sql="SELECT p.*,a.nombre,CASE WHEN pr.id_arrendatario IS NOT NULL THEN pr.departamento ELSE al.grupo END perfil,"
+        String sql="SELECT p.*,a.nombre,CASE WHEN pr.id_arrendatario IS NOT NULL THEN 'Profesor' ELSE 'Alumno' END perfil,"
                 +"e.tipo||' '||e.marca||' '||e.modelo equipo,e.modelo "
                 +"FROM prestamo p JOIN arrendatario a ON a.id_arrendatario=p.id_arrendatario "
                 +"LEFT JOIN profesor pr ON pr.id_arrendatario=a.id_arrendatario "

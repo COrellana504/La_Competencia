@@ -140,11 +140,39 @@ public final class ScreenFactory {
         page.getChildren().add(kpis(new Kpi("Préstamos activos",String.valueOf(activos.size()),"Activos"),new Kpi("Devoluciones hoy",String.valueOf(activos.stream().filter(p->p.limite().equals(LocalDate.now().toString())).count()),LocalDate.now().toString()),new Kpi("Fuera de plazo",String.valueOf(vencidos),"Vencido")));
         HBox zones=new HBox(24);zones.setPrefHeight(520);VBox left=new VBox(12);left.setPrefWidth(728);VBox right=new VBox(12);right.setPrefWidth(376);
         TextField buscar=new TextField();buscar.setPromptText("Buscar por usuario o equipo");buscar.getStyleClass().add("search");CheckBox solo=new CheckBox("Solo activos");solo.setSelected(true);
-        TableView<Prestamo> table=new TableView<>();table.getStyleClass().add("data-table");
+        TableView<Prestamo> table=new TableView<>();table.getStyleClass().add("data-table");table.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        TableColumn<Prestamo,String> codigo=column("Código",Prestamo::codigo);
+        codigo.setCellFactory(c->new TableCell<>(){
+            @Override protected void updateItem(String value,boolean empty){super.updateItem(value,empty);setText(empty?null:value);setGraphic(null);if(!empty)getStyleClass().add("loan-code");}
+        });
+        TableColumn<Prestamo,String> usuario=column("Usuario",Prestamo::usuario);
+        usuario.setCellFactory(c->new TableCell<>(){
+            @Override protected void updateItem(String value,boolean empty){
+                super.updateItem(value,empty);setText(null);setGraphic(null);getStyleClass().remove("loan-user-cell");
+                if(!empty&&getTableRow().getItem()!=null){
+                    Prestamo prestamo=getTableRow().getItem();
+                    Label nombre=new Label(prestamo.usuario());nombre.getStyleClass().add("loan-primary-text");
+                    Label rol=new Label(prestamo.perfil());rol.getStyleClass().add("loan-secondary-text");
+                    VBox contenido=new VBox(2,nombre,rol);contenido.getStyleClass().add("loan-user-cell");setGraphic(contenido);
+                }
+            }
+        });
+        TableColumn<Prestamo,String> equipoCol=column("Equipo",Prestamo::equipo);
+        equipoCol.setCellFactory(c->new TableCell<>(){
+            @Override protected void updateItem(String value,boolean empty){
+                super.updateItem(value,empty);setText(null);setGraphic(null);
+                if(!empty&&getTableRow().getItem()!=null){
+                    Prestamo prestamo=getTableRow().getItem();
+                    Label codigoEquipo=new Label(prestamo.equipo());codigoEquipo.getStyleClass().add("loan-primary-text");
+                    Label modelo=new Label(prestamo.modelo());modelo.getStyleClass().add("loan-secondary-text");
+                    setGraphic(new VBox(2,codigoEquipo,modelo));
+                }
+            }
+        });
         TableColumn<Prestamo,String> accion=column("Acción",p->"Devolver");
-        table.getColumns().setAll(column("Código",Prestamo::codigo),column("Usuario",Prestamo::usuario),column("Equipo",Prestamo::equipo),column("Salida",Prestamo::salida),column("Devolución",Prestamo::limite),accion);
+        table.getColumns().setAll(codigo,usuario,equipoCol,column("Salida",Prestamo::salida),column("Devolución",Prestamo::limite),accion);
         var data=FXCollections.observableArrayList(activos);table.setItems(data);        Runnable filtro=()->data.setAll(activos.stream().filter(p->buscar.getText().isBlank()||p.usuario().toLowerCase().contains(buscar.getText().toLowerCase())||p.equipo().toLowerCase().contains(buscar.getText().toLowerCase())).toList());buscar.textProperty().addListener((o,a,b)->filtro.run());
-        accion.setCellFactory(c->new TableCell<>(){protected void updateItem(String s,boolean empty){super.updateItem(s,empty);if(empty)setGraphic(null);else{Button b=new Button("Devolver");b.setOnAction(e->new Alert(Alert.AlertType.INFORMATION,"Disponible en la próxima versión").show());setGraphic(b);}}});
+        accion.setCellFactory(c->new TableCell<>(){protected void updateItem(String s,boolean empty){super.updateItem(s,empty);if(empty)setGraphic(null);else{Button b=new Button("Devolver");b.getStyleClass().add("btn-return");b.setOnAction(e->new Alert(Alert.AlertType.INFORMATION,"Disponible en la próxima versión").show());setGraphic(b);}}});
         left.getChildren().addAll(new HBox(12,buscar,solo),cardTable("Préstamos activos",activos.size()+" activos",table));
         VBox form=new VBox(10);form.getStyleClass().add("card");form.setPadding(new Insets(20));form.getChildren().addAll(new Label("REGISTRO DE ENTREGA"),new Label("Selecciona a la persona y el equipo que se entregará."));
         TextField correo=new TextField();correo.setPromptText("Usuario · correo institucional");Label persona=new Label();ComboBox<Equipo> equipo=new ComboBox<>(FXCollections.observableArrayList(service.disponibles()));equipo.setPromptText("Equipo disponible");equipo.setCellFactory(v->new ListCell<>(){protected void updateItem(Equipo e,boolean empty){super.updateItem(e,empty);setText(empty||e==null?"":e.codigo()+" · "+e.marca()+" "+e.modelo());}});
